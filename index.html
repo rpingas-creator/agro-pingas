@@ -293,6 +293,8 @@ a,.maplink{color:#8e1f2f}
 @media (prefers-reduced-motion:no-preference){.job:active{transform:scale(.99)}}
 header.top{padding-top:env(safe-area-inset-top)}
 @media(display-mode:standalone){header.top{padding-top:max(env(safe-area-inset-top),20px)}}
+.gpsbox{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:10px 12px;color:#fff;font-size:14px}.gpsbox .gl{display:flex;align-items:center;gap:8px}.gpsbox .gl b{margin-left:auto;font-size:18px}.gpsbox .gd{width:10px;height:10px;border-radius:50%;background:#e0a526;flex:none}.gpsbox .gd.ok{background:#3ecf6e}.gpsbox .gbar{height:12px;border-radius:99px;background:rgba(255,255,255,.15);margin:8px 0 4px;overflow:hidden}.gpsbox .gbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#f5c400,#ffd84d);transition:width .6s}.gpsbox .gl2{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;color:#d9d2d2;font-size:13px;margin-top:2px}.pw{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);margin-top:-2px}.pw input{width:90px;min-height:36px}
+.tbtns{display:flex;gap:8px;align-items:stretch}.tbtns .punch{flex:1;min-width:0}.gpstog{flex:none;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font:800 15px Manrope,sans-serif;cursor:pointer;min-height:56px}.gpstog.on{background:#1f7a43;border-color:#3ecf6e}.gpstog .gd{width:10px;height:10px;border-radius:50%;background:#9a9282}.gpstog .gd.ok{background:#3ecf6e}
 </style>
 </head>
 <body>
@@ -353,6 +355,7 @@ header.top{padding-top:env(safe-area-inset-top)}
       <div class="minis"><div>Hoje<b id="dDone">0h00</b></div><div>Esta semana<b id="wkDone">0h00</b></div><div id="wkValBox" hidden>Em horas<b id="wkVal"></b></div></div>
     </div>
     <form class="form" id="timerForm">
+      <div id="gpsBox" class="gpsbox" hidden></div>
       <div class="g2">
         <select id="tClient" aria-label="Cliente"></select>
         <select id="tProj" aria-label="Serviço"></select>
@@ -360,7 +363,7 @@ header.top{padding-top:env(safe-area-inset-top)}
       <select id="tFolha" aria-label="Folha de obra"></select>
       <input id="tDesc" placeholder="Parcela, local ou notas" autocomplete="off" aria-label="Parcela ou notas">
       <div class="rowb" id="tJobRow" hidden><span class="note" id="tJob" style="color:#d7e8db;flex:1"></span><button type="button" class="ghost sm" id="tJobOpen" style="color:#fff">Abrir folha</button></div>
-      <button class="punch" id="punch" type="submit"><svg class="ic"><use href="#i-play"/></svg>Iniciar</button>
+      <div class="tbtns"><button class="punch" id="punch" type="submit"><svg class="ic"><use href="#i-play"/></svg>Iniciar</button><button type="button" class="gpstog" id="gpsTog" aria-pressed="false">GPS</button></div>
       <div class="rowb"><button type="button" class="ghost sm" id="addManual"><svg class="ic" style="width:18px;height:18px"><use href="#i-plus"/></svg>Registo manual</button><span class="sp"></span><span class="note" id="since" style="color:#a9c8b2"></span></div>
     </form>
   </div>
@@ -1080,7 +1083,7 @@ function group(list,key,label,color,valFn){
   return Object.entries(by).sort((a,b)=>b[1].m-a[1].m).map(([k,o])=>`<div class="prow">${label(k)}<span class="v">${hm(o.m)}${o.v?' · '+eur(o.v):''}</span><div class="bar"><i style="width:${tot?o.m/tot*100:0}%;background:${esc(color(k))}"></i></div></div>`).join('')||'<p class="empty">Sem horas neste período.</p>';
 }
 
-function rowsHtml(items){return items.map(e=>{const p=proj(e.project);return `<div class="e"><span class="t">${e.start}–${e.end}</span><div class="x"><div class="desc"><b>${esc(e.client)||'Sem cliente'}</b>${e.desc?' · '+esc(e.desc):''}</div><span class="chip"><i style="background:${esc(p.color)}"></i>${esc(p.name)}${e.pause?' · pausa '+e.pause+' min':''}${val(e)?' · '+eur(val(e)):''}</span>${(e.terrains||[]).some(id=>terr(id))?`<div class="terr">Terreno: ${(e.terrains||[]).map(terr).filter(Boolean).map(x=>esc(x.name)).join(', ')}</div>`:''}</div><span class="d">${hm(e.mins)}</span><div class="acts">${(jb=>jb?`<button class="ghost" data-oj="${esc(jb.id)}" style="color:var(--g)">${isDone(jb)?'Campanha':'Folha de obra'} ↗</button>`:`<button class="ghost" data-tc="${e.id}" style="color:var(--g)">→ Folha de obra</button>`)(e.job&&S.jobs.find(j=>j.id===e.job))}<button class="ghost" data-go="${e.id}">▶ Retomar</button><button class="ghost" data-ed="${e.id}">Editar</button></div></div>`}).join('')}
+function rowsHtml(items){return items.map(e=>{const p=proj(e.project);return `<div class="e"><span class="t">${e.start}–${e.end}</span><div class="x"><div class="desc"><b>${esc(e.client)||'Sem cliente'}</b>${e.desc?' · '+esc(e.desc):''}</div><span class="chip"><i style="background:${esc(p.color)}"></i>${esc(p.name)}${e.pause?' · pausa '+e.pause+' min':''}${val(e)?' · '+eur(val(e)):''}${e.ha?' · '+nf(e.ha)+' ha (GPS)':''}</span>${(e.terrains||[]).some(id=>terr(id))?`<div class="terr">Terreno: ${(e.terrains||[]).map(terr).filter(Boolean).map(x=>esc(x.name)).join(', ')}</div>`:''}</div><span class="d">${hm(e.mins)}</span><div class="acts">${(jb=>jb?`<button class="ghost" data-oj="${esc(jb.id)}" style="color:var(--g)">${isDone(jb)?'Campanha':'Folha de obra'} ↗</button>`:`<button class="ghost" data-tc="${e.id}" style="color:var(--g)">→ Folha de obra</button>`)(e.job&&S.jobs.find(j=>j.id===e.job))}<button class="ghost" data-go="${e.id}">▶ Retomar</button><button class="ghost" data-ed="${e.id}">Editar</button></div></div>`}).join('')}
 function tFolhaOpts(){
   const cur=S.running&&S.running.job||$('#tFolha').dataset.v||'';
   const list=openJobs().sort((a,b)=>(a.client||'').localeCompare(b.client||'','pt'));
@@ -1130,7 +1133,7 @@ function renderSettings(){
   $('#cliN').textContent=S.clients.length;$('#svcN').textContent=S.projects.length;$('#goodN').textContent=S.goods.length;$('#terN').textContent=S.terrains.length;
   $('#clientList').innerHTML=S.clients.length?sortC().map(c=>{const n=S.entries.filter(e=>e.client===c.name).length,nj=S.jobs.filter(j=>j.client===c.name).length;return `<div class="prow" style="align-items:center"><div><button type="button" class="cl" data-cl="${esc(c.name)}">${esc(c.name)}</button><div class="note">${[c.nif&&'NIF '+esc(c.nif),c.tel&&esc(c.tel),c.addr&&esc(c.addr)].filter(Boolean).join(' · ')||(n+' registos de horas · '+nj+' trabalhos')}${c.own?' · <b style="color:var(--g)">Próprio, sem cobrança</b>':''}</div></div><span style="display:flex;gap:4px"><button class="ghost" data-cconta="${esc(c.name)}">Conta</button><button class="ghost" data-ce="${esc(c.id)}">Editar</button></span></div>`}).join(''):'<p class="empty">Adiciona o primeiro cliente.</p>';
   $('#goodList').innerHTML=S.goods.length?S.goods.map(g=>`<div class="srow"><input value="${esc(g.name)}" data-gn="${g.id}" aria-label="Nome" style="font-weight:700"><input type="number" min="0" step="0.01" value="${+g.price||''}" placeholder="€" data-gp="${g.id}" aria-label="Preço de ${esc(g.name)}"><select data-gu="${g.id}" aria-label="Unidade">${Object.entries({un:'€/unid.',m:'€/metro',rolo:'€/rolo',kg:'€/kg',l:'€/litro'}).map(([k,l])=>`<option value="${k}"${g.unit===k?' selected':''}>${l}</option>`).join('')}</select><button class="ghost" data-dg="${g.id}" aria-label="Apagar bem">✕</button></div>`).join(''):'<p class="empty">Ainda sem bens.</p>';
-  $('#projList').innerHTML=S.projects.length?S.projects.map(p=>`<div class="srow"><span class="chip" style="color:var(--ink)"><label class="cpick" style="background:${esc(p.color)}" title="Mudar cor"><input type="color" value="${esc(/^#[0-9a-f]{6}$/i.test(p.color||'')?p.color:'#4a6741')}" data-pc="${p.id}" aria-label="Cor de ${esc(p.name)}"></label>${esc(p.name)}</span><input type="number" min="0" step="0.01" value="${+p.rate||''}" placeholder="€" data-pr="${p.id}" aria-label="Preço de ${esc(p.name)}"><select data-pu="${p.id}" aria-label="Unidade">${Object.entries({hora:'€/hora',ha:'€/ha',fardo:'€/fardo',m:'€/metro',un:'€/unid.'}).map(([k,l])=>`<option value="${k}"${p.unit===k?' selected':''}>${l}</option>`).join('')}</select><button class="ghost" data-dp="${p.id}" aria-label="Apagar serviço">✕</button></div>`).join(''):'<p class="empty">Cria o primeiro serviço abaixo.</p>';
+  $('#projList').innerHTML=S.projects.length?S.projects.map(p=>`<div class="srow"><span class="chip" style="color:var(--ink)"><label class="cpick" style="background:${esc(p.color)}" title="Mudar cor"><input type="color" value="${esc(/^#[0-9a-f]{6}$/i.test(p.color||'')?p.color:'#4a6741')}" data-pc="${p.id}" aria-label="Cor de ${esc(p.name)}"></label>${esc(p.name)}</span><input type="number" min="0" step="0.01" value="${+p.rate||''}" placeholder="€" data-pr="${p.id}" aria-label="Preço de ${esc(p.name)}"><select data-pu="${p.id}" aria-label="Unidade">${Object.entries({hora:'€/hora',ha:'€/ha',fardo:'€/fardo',m:'€/metro',un:'€/unid.'}).map(([k,l])=>`<option value="${k}"${p.unit===k?' selected':''}>${l}</option>`).join('')}</select><button class="ghost" data-dp="${p.id}" aria-label="Apagar serviço">✕</button><label class="pw">Largura de trabalho (m)<input type="number" min="0" step="0.1" inputmode="decimal" value="${+p.width||''}" placeholder="—" data-pw="${p.id}"><span>${+p.width?'conta hectares por GPS':'sem GPS'}</span></label></div>`).join(''):'<p class="empty">Cria o primeiro serviço abaixo.</p>';
   $('#sampleNote').hidden=!!S.entries.length;
   bkRender();
 }
@@ -1863,9 +1866,9 @@ $('#timerForm').addEventListener('submit',e=>{
   S.running=null;$('#tFolha').dataset.v='';
   if(m<1){toast('Menos de 1 minuto — não registado.');commit();return}
   const ent={id:uid(),date:iso(s),start:clk(s),end:clk(n),pause:0,mins:Math.round(m),project:r.project,client:r.client,desc:r.desc};
-  if(r.job){ent.job=r.job;const jb=S.jobs.find(x=>x.id===r.job);if(jb&&jb.terrains&&jb.terrains.length)ent.terrains=jb.terrains.slice()}
+  gFinish(r,ent);if(r.job){ent.job=r.job;const jb=S.jobs.find(x=>x.id===r.job);if(jb&&jb.terrains&&jb.terrains.length)ent.terrains=jb.terrains.slice()}
   S.entries.push(ent);const lk=linkToCampaign(ent);$('#tDesc').value='';cur=s;commit();
-  if(lk){const j=lk.j;toast('Registado '+hm(ent.mins)+' · '+(lk.created?'nova folha de obra':'juntado à folha de obra')+': '+svcName(j)+(j.qtyAuto?' ('+nf(j.qty)+' h no total)':''),()=>openJob(j),'Abrir folha')}
+  if(lk){const j=lk.j;toast('Registado '+hm(ent.mins)+(ent.ha?' · '+nf(ent.ha)+' ha':'')+' · '+(lk.created?'nova folha de obra':'juntado à folha de obra')+': '+svcName(j)+(j.qtyAuto?' ('+nf(j.qty)+' h no total)':''),()=>openJob(j),'Abrir folha')}
   else toast('Registado: '+hm(ent.mins)+(val(ent)?' · '+eur(val(ent)):'')+'. Escolhe cliente e serviço para passar à Campanha.',()=>{S.entries=S.entries.filter(x=>x.id!==ent.id);commit()});
 });
 $('#tFolha').addEventListener('change',()=>{
@@ -1985,7 +1988,8 @@ $('#projForm').addEventListener('submit',e=>{
   $('#pName').value='';commit();toast('Serviço criado — indica o preço e a unidade.');
 });
 $('#projList').addEventListener('change',e=>{
-  const t=e.target;const p=S.projects.find(x=>x.id===(t.dataset.pr||t.dataset.pu||t.dataset.pc));if(!p)return;
+  const t=e.target;const p=S.projects.find(x=>x.id===(t.dataset.pr||t.dataset.pu||t.dataset.pc||t.dataset.pw));if(!p)return;
+  if(t.dataset.pw){p.width=Math.max(0,+String(t.value).replace(',','.')||0);commit();toast(p.width?'“'+p.name+'”: '+nf(p.width)+' m de largura. O relógio vai contar hectares por GPS.':'“'+p.name+'” sem largura: não conta hectares.');return}
   if(t.dataset.pc){p.color=t.value;commit();toast('Cor de “'+p.name+'” mudada.');return}
   if(t.dataset.pr)p.rate=+t.value||0;else p.unit=t.value;commit();
 });
@@ -2281,6 +2285,84 @@ $('#loadSample').addEventListener('click',()=>{
 
 $('#ticks').innerHTML=Array.from({length:12},(_,i)=>{const a=i/12*2*Math.PI,r1=74,r2=i%3===0?66:70;return `<line x1="${110+r1*Math.cos(a)}" y1="${110+r1*Math.sin(a)}" x2="${110+r2*Math.cos(a)}" y2="${110+r2*Math.sin(a)}"/>`}).join('');
 setInterval(tick,1000);
+/* ---------- GPS ligado ao relógio: hectares trabalhados ---------- */
+const GT={w:null,lock:null,cells:null,key:'',c:1,o:null,polys:null,last:null,acc:null,saveT:0};
+const gR=Math.PI/180,gRE=6371008.8;
+const gXY=(p,o)=>[(p[0]-o[0])*gR*gRE*Math.cos(o[1]*gR),(p[1]-o[1])*gR*gRE];
+const gD=(a,b)=>{const o=gXY(b,a);return Math.hypot(o[0],o[1])};
+function gInPoly(x,y,P){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c}return c}
+const svcW=id=>+(proj(id).width)||0;
+function gJobTerr(r){const j=r&&r.job&&S.jobs.find(x=>x.id===r.job);return j?(j.terrains||[]).map(terr).filter(Boolean):[]}
+function gTarget(r){const j=r&&r.job&&S.jobs.find(x=>x.id===r.job);const ts=gJobTerr(r);const a=ts.reduce((s,x)=>s+(+x.area||0),0);return a||(j&&+j.area)||0}
+// cobertura: percurso "pintado" com a largura da alfaia, numa grelha
+function gCover(trk,w,ts,st){
+  st=st||{cells:new Set(),o:null,polys:null,c:Math.max(.25,Math.min(1,w/3)),first:null};
+  if(!trk||trk.length<2||!w)return st;
+  if(!st.o){st.o=trk[0];const pl=ts.filter(x=>ring(x).length).map(x=>ring(x).map(p=>gXY(p,st.o)));st.polys=pl.length?pl:null}
+  const c=st.c,h=w/2;
+  for(let i=st.done||1;i<trk.length;i++){
+    const a=trk[i-1],b=trk[i],dt=(b[2]-a[2])/1000,d=gD(a,b);
+    if(dt<=0||dt>90||d>80)continue;const v=d/dt*3.6;if(v<.4||v>16)continue;
+    const A=gXY(a,st.o),B=gXY(b,st.o),dx=B[0]-A[0],dy=B[1]-A[1],L2=dx*dx+dy*dy||1e-9;
+    const x0=Math.floor((Math.min(A[0],B[0])-h)/c),x1=Math.ceil((Math.max(A[0],B[0])+h)/c),y0=Math.floor((Math.min(A[1],B[1])-h)/c),y1=Math.ceil((Math.max(A[1],B[1])+h)/c);
+    for(let ix=x0;ix<=x1;ix++)for(let iy=y0;iy<=y1;iy++){
+      const k=ix*1048576+iy;if(st.cells.has(k))continue;
+      const px=(ix+.5)*c,py=(iy+.5)*c;let t=((px-A[0])*dx+(py-A[1])*dy)/L2;t=t<0?0:t>1?1:t;
+      if(Math.hypot(px-A[0]-t*dx,py-A[1]-t*dy)>h)continue;
+      if(st.polys&&!st.polys.some(P=>gInPoly(px,py,P)))continue;
+      st.cells.add(k);if(!st.first)st.first=b[2];
+    }
+  }
+  st.done=trk.length;st.ha=st.cells.size*c*c/10000;return st;
+}
+// simplificar o percurso guardado (Douglas-Peucker, 1 m)
+function gSimplify(trk,tol){if(trk.length<3)return trk;const o=trk[0],P=trk.map(p=>gXY(p,o)),keep=new Uint8Array(trk.length);keep[0]=keep[trk.length-1]=1;const st=[[0,trk.length-1]];
+  while(st.length){const [a,b]=st.pop();let m=-1,md=0;const A=P[a],B=P[b],dx=B[0]-A[0],dy=B[1]-A[1],L=Math.hypot(dx,dy)||1e-9;for(let i=a+1;i<b;i++){const d=Math.abs(dy*P[i][0]-dx*P[i][1]+B[0]*A[1]-B[1]*A[0])/L;if(d>md){md=d;m=i}}if(md>tol){keep[m]=1;st.push([a,m],[m,b])}}
+  return trk.filter((_,i)=>keep[i])}
+async function gWakeR(){try{if('wakeLock' in navigator&&!document.hidden)GT.lock=await navigator.wakeLock.request('screen')}catch(e){}}
+function gStartRun(){
+  if(GT.w!=null||!('geolocation' in navigator))return;
+  const r=S.running;r.trk=r.trk||[];GT.key=r.t0;GT.st=null;
+  GT.w=navigator.geolocation.watchPosition(p=>{
+    GT.acc=p.coords.accuracy;GT.last=Date.now();const r=S.running;if(!r||r.t0!==GT.key)return;
+    if(p.coords.accuracy<=20){const pt=[+p.coords.longitude.toFixed(7),+p.coords.latitude.toFixed(7),p.timestamp||Date.now()],q=r.trk[r.trk.length-1];
+      if(!q||gD(q,pt)>=Math.min(3,Math.max(1.5,svcW(r.project)/2))){r.trk.push(pt);if(Date.now()-GT.saveT>30000){GT.saveT=Date.now();persist()}}}
+    gPaint();
+  },e=>{GT.err=e.code;if(e.code===1){gStopRun();toast('Sem autorização para usar a localização: o relógio continua, mas sem contar hectares.')}gPaint()},{enableHighAccuracy:true,maximumAge:0,timeout:30000});
+  gWakeR();
+}
+function gStopRun(){if(GT.w!=null)navigator.geolocation.clearWatch(GT.w);GT.w=null;GT.st=null;try{GT.lock&&GT.lock.release()}catch(e){}GT.lock=null}
+document.addEventListener('visibilitychange',()=>{if(GT.w!=null&&!document.hidden)gWakeR()});
+function gPaint(){
+  const r=S.running,box=$('#gpsBox');if(!box)return;
+  const on=!!(r&&(r.gps||(r.trk&&r.trk.length>1)));box.hidden=!on;if(!on)return;
+  const w=svcW(r.project);if(!w){box.innerHTML='<div class="gl"><span class="gd'+(GT.w!=null&&GT.acc!=null&&GT.acc<=20?' ok':'')+'"></span>'+(GT.w!=null?'GPS a gravar o percurso':'GPS desligado')+'</div><div class="gl2"><span>Este serviço não tem largura de trabalho: indica-a em Definições → Serviços e preços para contar hectares.</span></div>';return}
+  const ts=gJobTerr(r);GT.st=gCover(r.trk||[],w,ts,GT.st);const ha=GT.st.ha||0,tg=gTarget(r);
+  let h='<div class="gl"><span class="gd'+(GT.w!=null&&GT.acc!=null&&GT.acc<=20?' ok':'')+'"></span>'+(GT.w==null?'GPS parado':GT.acc==null?'À espera de sinal GPS…':GT.acc>20?'Sinal GPS fraco ('+Math.round(GT.acc)+' m)':'GPS a gravar · largura '+nf(w)+' m')+'<b>'+nf(Math.round(ha*100)/100)+' ha</b></div>';
+  if(tg){const pc=Math.min(1,ha/tg);h+='<div class="gbar"><i style="width:'+(pc*100).toFixed(1)+'%"></i></div><div class="gl2"><span>'+Math.round(pc*100)+'% de '+nf(Math.round(tg*100)/100)+' ha'+(GT.st.polys?'':' (sem contorno: conta tudo o que for feito)')+'</span>';
+    if(pc>=.05&&pc<1&&GT.st.first){const el=(Date.now()-GT.st.first)/60000,rest=el*(1-pc)/pc,end=new Date(Date.now()+rest*60000);h+='<span>Faltam ~'+hm(Math.round(rest))+' · acaba por volta das '+clk(end)+'</span>'}
+    else if(pc>=1)h+='<span>Terreno feito ✔</span>';
+    h+='</div>'}
+  else h+='<div class="gl2"><span>'+(r.job?'A folha de obra não tem terreno com área: liga um terreno para ver a percentagem.':'Escolhe uma folha de obra com terreno para veres a percentagem feita.')+'</span></div>';
+  if(GT.w!=null)h+='<div class="gl2"><span>Mantém a app aberta e o ecrã ligado (de preferência no carregador).</span></div>';
+  box.innerHTML=h;
+}
+const gPref=()=>{try{return localStorage.getItem('agro-gps')==='1'}catch(e){return false}};
+function gBtn(){const b=$('#gpsTog');if(!b)return;const r=S.running,on=r?!!r.gps:gPref();b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.innerHTML='<span class="gd'+(on?' ok':'')+'"></span>'+(on?'GPS ligado':'GPS desligado')}
+function gTick(){const r=S.running;if(r&&r.gps===undefined){r.gps=gPref();persist()}const want=!!(r&&r.gps);gBtn();if(want&&GT.w==null&&!document.hidden)gStartRun();else if(!want&&GT.w!=null)gStopRun();gPaint()}
+setInterval(gTick,2000);
+function gFinish(r,ent){
+  gStopRun();if(!r.trk||r.trk.length<2)return;const w=svcW(r.project);
+  if(w){const st=gCover(r.trk,w,gJobTerr(r));ent.ha=Math.round((st.ha||0)*100)/100;ent.gw=w}
+  ent.trk=gSimplify(r.trk,1).map(p=>[p[0],p[1]]);
+}
+$('#gpsTog').addEventListener('click',()=>{const r=S.running;
+  if(r){r.gps=!r.gps;if(r.gps&&!('geolocation' in navigator)){r.gps=false;toast('Este aparelho não dá acesso ao GPS.')}persist();gTick();toast(r.gps?'GPS ligado: a contar o percurso.':'GPS desligado. O relógio continua a contar.')}
+  else{const v=!gPref();try{localStorage.setItem('agro-gps',v?'1':'0')}catch(e){}gBtn();toast(v?'O GPS liga-se quando iniciares o relógio.':'O relógio vai contar sem GPS.')}
+});
+gBtn();
+
+
 render();
 function finishBoot(){
   if(fin)return;fin=true;
