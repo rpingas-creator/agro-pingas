@@ -724,7 +724,7 @@ header.top{padding-top:env(safe-area-inset-top)}
           <p class="note" id="mLInfo" style="margin:6px 0 0"></p>
         </div>
         <div class="mres" id="mRes"></div>
-        <h4 style="margin:14px 0 6px">Orçamento de vedação</h4>
+        <div id="mOrc" hidden><h4 style="margin:14px 0 6px">Orçamento de vedação</h4>
         <div class="g2 keep">
           <label>Metros a vedar<input id="mMet" type="number" min="0" step="1" inputmode="decimal"></label>
           <label>Serviço<select id="mSvc"></select></label>
@@ -733,7 +733,7 @@ header.top{padding-top:env(safe-area-inset-top)}
         </div>
         <label style="display:flex;gap:10px;align-items:center;margin-top:8px;font-size:15px"><input type="checkbox" id="mRede" checked> Leva rede</label>
         <div id="mQ" style="margin-top:8px"></div>
-        <button type="button" class="primary" id="mGo" style="width:100%;margin-top:10px;min-height:48px">Criar folha de obra com este orçamento</button>
+        <button type="button" class="primary" id="mGo" style="width:100%;margin-top:10px;min-height:48px">Criar folha de obra com este orçamento</button></div>
       </div></details>
       <details class="card fold" id="terFold"><summary>Terrenos<span class="fc" id="terN"></span></summary><div class="fb">
         <div class="rowb" style="margin-bottom:6px"><p class="note" id="terCount" style="margin:0;flex:1"></p><button type="button" class="sm" id="terImport">Importar KML</button><input type="file" id="terFile" accept=".kml,.kmz,.xml,application/vnd.google-earth.kml+xml,application/vnd.google-earth.kmz" hidden></div>
