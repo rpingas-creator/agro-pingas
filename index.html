@@ -291,6 +291,8 @@ a,.maplink{color:#8e1f2f}
 .tchip{background:rgba(142,31,47,.1);color:#5c1320}
 .runbar,#runBar{background:var(--grad)!important;color:#fff}
 @media (prefers-reduced-motion:no-preference){.job:active{transform:scale(.99)}}
+header.top{padding-top:env(safe-area-inset-top)}
+@media(display-mode:standalone){header.top{padding-top:max(env(safe-area-inset-top),20px)}}
 </style>
 </head>
 <body>
