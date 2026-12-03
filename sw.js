@@ -1,6 +1,6 @@
 // Agro-Pingas: funciona sem rede. A app vem primeiro da rede (para ter sempre a última versão);
 // sem rede usa a cópia guardada. Bibliotecas (Supabase, letra, JSZip) ficam em cache.
-const C='agro-v1';
+const C='agro-v2';
 const SHELL=['./','./index.html','./config.js','./manifest.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
