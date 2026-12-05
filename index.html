@@ -295,6 +295,7 @@ header.top{padding-top:env(safe-area-inset-top)}
 @media(display-mode:standalone){header.top{padding-top:max(env(safe-area-inset-top),20px)}}
 .gpsbox{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:10px 12px;color:#fff;font-size:14px}.gpsbox .gl{display:flex;align-items:center;gap:8px}.gpsbox .gl b{margin-left:auto;font-size:18px}.gpsbox .gd{width:10px;height:10px;border-radius:50%;background:#e0a526;flex:none}.gpsbox .gd.ok{background:#3ecf6e}.gpsbox .gbar{height:12px;border-radius:99px;background:rgba(255,255,255,.15);margin:8px 0 4px;overflow:hidden}.gpsbox .gbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#f5c400,#ffd84d);transition:width .6s}.gpsbox .gl2{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;color:#d9d2d2;font-size:13px;margin-top:2px}.gpsbox .geta{display:flex;align-items:center;gap:12px;margin:10px 0 4px;padding:10px 12px;border-radius:14px;background:rgba(62,207,110,.16);border:1px solid rgba(62,207,110,.45)}.gpsbox .geta b{font-size:34px;line-height:1;color:#7dffa9;font-variant-numeric:tabular-nums}.gpsbox .geta span{font-size:13px;line-height:1.3;color:#d9f5e3}.gpsbox .gl2:empty{display:none}.gpsbox .gfull{display:flex;gap:8px;align-items:center;margin-top:8px;font-size:14px;color:#fff}.gpsbox .gfull input{width:20px;height:20px}.pw{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);margin-top:-2px}.pw input{width:90px;min-height:36px}
 .tbtns{display:flex;gap:8px;align-items:stretch}.tbtns .punch{flex:1;min-width:0}.gpstog{flex:none;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font:800 15px Manrope,sans-serif;cursor:pointer;min-height:56px}.gpstog.on{background:#1f7a43;border-color:#3ecf6e}.gpstog .gd{width:10px;height:10px;border-radius:50%;background:#9a9282}.gpstog .gd.ok{background:#3ecf6e}
+#mapDlg{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:#000}#mapDlg::backdrop{background:#000}.mapwrap{position:relative;width:100%;height:100%}#mapBox{position:absolute;inset:0}.maptop{position:absolute;z-index:1000;left:8px;right:56px;top:calc(8px + env(safe-area-inset-top));background:rgba(20,20,20,.82);color:#fff;border-radius:14px;padding:8px 12px;display:flex;flex-direction:column;gap:2px;font-size:14px;backdrop-filter:blur(8px)}.maptop small{color:#cfc7c7;font-size:11.5px;line-height:1.3}.mapbar{position:absolute;z-index:1000;left:8px;right:8px;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;gap:6px;align-items:center;background:rgba(20,20,20,.82);border-radius:16px;padding:8px;backdrop-filter:blur(8px)}.mapbar .sp{flex:1}.mapbar button{min-height:44px}.mapbar .ghost{color:#fff}.leaflet-top.leaflet-right{top:calc(env(safe-area-inset-top))}.mapPt{background:#f5c400;border:2.5px solid #fff;border-radius:50%;box-shadow:0 1px 4px rgba(0,0,0,.6)}.mapPt.first{background:#7a1f2b}.mapMid{background:rgba(255,255,255,.75);border:2px solid #f5c400;border-radius:50%}.lowz .mapLbl{display:none}.mapLbl{color:#fff;font:700 12px Manrope,sans-serif;text-shadow:0 1px 3px #000;white-space:nowrap;transform:translate(-50%,-50%)}
 </style>
 </head>
 <body>
@@ -713,7 +714,7 @@ header.top{padding-top:env(safe-area-inset-top)}
           <label style="display:flex;gap:10px;align-items:center;font-size:15px;margin-bottom:8px"><input type="checkbox" id="gpsCorners"> Só cantos (não gravar o caminho)</label>
           <div class="rowb" style="gap:8px;flex-wrap:wrap"><button type="button" class="primary" id="gpsStart" style="flex:1;min-height:48px">Começar</button><button type="button" class="sm" id="gpsMark" hidden style="flex:1;min-height:48px">Marcar canto</button><button type="button" class="ghost sm" id="gpsPause" hidden>Pausa</button><button type="button" class="sm" id="gpsStop" hidden style="flex:1;min-height:48px">Terminar</button></div>
           <p class="note" id="gpsInfo" style="margin:8px 0 0"></p>
-          <button type="button" class="ghost sm" id="mGBtn" style="margin-top:8px">Ou importar percurso GPX, KML ou KMZ…</button><input type="file" id="mGFile" accept=".gpx,.kml,.kmz,application/gpx+xml,application/vnd.google-earth.kml+xml,application/vnd.google-earth.kmz" hidden>
+          <div class="rowb" style="gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="sm" id="mDraw" style="flex:1;min-height:44px">Desenhar no mapa</button><button type="button" class="ghost sm" id="mGBtn">Importar GPX, KML ou KMZ…</button></div><input type="file" id="mGFile" accept=".gpx,.kml,.kmz,application/gpx+xml,application/vnd.google-earth.kml+xml,application/vnd.google-earth.kmz" hidden>
           <div id="mGFig" style="margin-top:8px"></div>
           <div class="g2 keep" id="mGSave" hidden style="margin-top:8px"><label>Nome do terreno<input id="mGName"></label><label>Proprietário<select id="mGCli"></select></label><button type="button" id="mGOk" style="grid-column:1/-1">Guardar como terreno</button></div>
         </div>
@@ -869,12 +870,17 @@ header.top{padding-top:env(safe-area-inset-top)}
     <div class="rowb"><button type="button" class="ghost" id="jDel" style="color:var(--red)">Apagar</button><span class="sp"></span><button type="button" class="ghost" id="jCancel">Cancelar</button><button type="submit" class="primary" style="min-height:48px;font-size:15px">Guardar</button></div>
   </form>
 </dialog>
+<dialog id="mapDlg"><div class="mapwrap"><div id="mapBox"></div>
+  <div class="maptop"><b id="mapTitle">Desenhar terreno</b><span id="mapInfo"></span><small>Toca nos cantos · arrasta um ponto para o mudar · toca num ponto para o apagar · arrasta os pontos pequenos para criar cantos novos</small></div>
+  <div class="mapbar"><button type="button" class="sm" id="mapUndo">Desfazer</button><button type="button" class="ghost sm" id="mapClear">Limpar</button><button type="button" class="ghost sm" id="mapMe" aria-label="Onde estou">📍</button><span class="sp"></span><button type="button" class="ghost sm" id="mapCancel">Cancelar</button><button type="button" class="primary" id="mapOk">Concluir</button></div>
+</div></dialog>
 <dialog id="terDlg">
   <form id="terForm" method="dialog">
     <h3 style="margin:0">Editar terreno</h3>
     <label>Nome<input id="terName" required autocomplete="off"></label>
     <div class="g2 keep"><label>Proprietário<select id="terClient"></select></label><label>Área (ha)<input id="terArea" type="number" min="0" step="0.01" inputmode="decimal"></label></div>
     <label>Cultura<input id="terCrop" autocomplete="off" list="crops" placeholder="Aveia, azevém, feno…"></label><datalist id="crops"><option value="Aveia Mistura"><option value="Azevem"><option value="Feno Espontâneo"><option value="Sem Colheita"></datalist>
+    <button type="button" class="sm" id="terDraw" style="min-height:44px">Desenhar / corrigir contorno no mapa</button>
     <p class="note" id="terInfo" style="margin:0"></p>
     <div class="rowb"><button type="button" class="ghost" id="terDel" style="color:var(--red)">Apagar</button><span class="sp"></span><button type="button" class="ghost" id="terCancel">Cancelar</button><button type="submit" class="primary" style="min-height:48px;font-size:15px">Guardar</button></div>
   </form>
@@ -2288,6 +2294,65 @@ $('#loadSample').addEventListener('click',()=>{
 
 $('#ticks').innerHTML=Array.from({length:12},(_,i)=>{const a=i/12*2*Math.PI,r1=74,r2=i%3===0?66:70;return `<line x1="${110+r1*Math.cos(a)}" y1="${110+r1*Math.sin(a)}" x2="${110+r2*Math.cos(a)}" y2="${110+r2*Math.sin(a)}"/>`}).join('');
 setInterval(tick,1000);
+/* ---------- desenhar terrenos à mão no mapa de satélite ---------- */
+let LM=null,mapBaseL=null,mapLayerL=null,mapPts=[],mapHist=[],mapCb=null,mapMeL=null,mapSkip=null;
+const mapCss=h=>new Promise(r=>{if(document.querySelector('link[href="'+h+'"]'))return r();const l=document.createElement('link');l.rel='stylesheet';l.href=h;l.onload=r;l.onerror=r;document.head.appendChild(l)});
+const mapJs=s=>new Promise((r,j)=>{const e=document.createElement('script');e.src=s;e.onload=r;e.onerror=j;document.head.appendChild(e)});
+async function mapLoad(){if(window.L)return;await mapCss('lib/leaflet/leaflet.css');await mapJs('lib/leaflet/leaflet.js')}
+const mapSnap=()=>{mapHist.push(JSON.stringify(mapPts));if(mapHist.length>60)mapHist.shift()};
+async function openMap(title,pts,cb,skip){
+  try{await withT(mapLoad(),15000)}catch(e){toast('Sem internet: o mapa precisa de rede para abrir.');return}
+  $('#mapTitle').textContent=title;mapCb=cb;mapSkip=skip||null;mapHist=[];
+  mapPts=(pts||[]).map(p=>[+p[0],+p[1]]);if(mapPts.length>2){const a=mapPts[0],b=mapPts[mapPts.length-1];if(a[0]===b[0]&&a[1]===b[1])mapPts.pop()}
+  $('#mapDlg').showModal();
+  if(!LM){
+    LM=L.map('mapBox',{zoomControl:false,attributionControl:true,tap:true});L.control.zoom({position:'topright'}).addTo(LM);
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:21,maxNativeZoom:19,attribution:'Imagens © Esri'}).addTo(LM);
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:21,maxNativeZoom:19,opacity:.8}).addTo(LM);
+    mapBaseL=L.layerGroup().addTo(LM);mapLayerL=L.layerGroup().addTo(LM);
+    const zc=()=>LM.getContainer().classList.toggle('lowz',LM.getZoom()<15);LM.on('zoomend',zc);zc();
+    LM.on('click',e=>{mapSnap();mapPts.push([+e.latlng.lng.toFixed(7),+e.latlng.lat.toFixed(7)]);mapDraw()});
+  }
+  mapBaseL.clearLayers();const all=[];
+  S.terrains.forEach(t=>{if(t===mapSkip)return;const r=ring(t);if(!r.length)return;const ll=r.map(p=>[p[1],p[0]]);all.push(...ll);L.polygon(ll,{color:'#ffffff',weight:1.5,opacity:.8,fillOpacity:.06,dashArray:'4 4',interactive:false}).addTo(mapBaseL);
+    L.marker(L.latLngBounds(ll).getCenter(),{interactive:false,icon:L.divIcon({className:'mapLbl',html:esc(t.name),iconSize:null})}).addTo(mapBaseL)});
+  setTimeout(()=>{LM.invalidateSize();
+    if(mapPts.length)LM.fitBounds(L.latLngBounds(mapPts.map(p=>[p[1],p[0]])),{padding:[40,40],maxZoom:18});
+    else if(all.length){LM.fitBounds(L.latLngBounds(all),{padding:[30,30],maxZoom:17});mapLocate()}
+    else{LM.setView([39.6,-8.0],7);mapLocate()}
+    mapDraw()},60);
+}
+function mapDraw(){
+  mapLayerL.clearLayers();const ll=mapPts.map(p=>[p[1],p[0]]);
+  if(ll.length>=3)L.polygon(ll,{color:'#f5c400',weight:3,fillColor:'#f5c400',fillOpacity:.25,interactive:false}).addTo(mapLayerL);
+  else if(ll.length===2)L.polyline(ll,{color:'#f5c400',weight:3,interactive:false}).addTo(mapLayerL);
+  // pontos a meio de cada lado: arrasta para criar um canto novo
+  if(ll.length>=3)ll.forEach((a,i)=>{const b=ll[(i+1)%ll.length];const m=L.marker([(a[0]+b[0])/2,(a[1]+b[1])/2],{draggable:true,icon:L.divIcon({className:'mapMid',iconSize:[13,13]})}).addTo(mapLayerL);
+    m.on('dragstart',()=>{mapSnap();mapPts.splice(i+1,0,[0,0])});m.on('drag',e=>{const p=e.target.getLatLng();mapPts[i+1]=[+p.lng.toFixed(7),+p.lat.toFixed(7)]});m.on('dragend',mapDraw)});
+  ll.forEach((p,i)=>{const m=L.marker(p,{draggable:true,icon:L.divIcon({className:'mapPt'+(i===0?' first':''),iconSize:[20,20]})}).addTo(mapLayerL);
+    m.on('dragstart',mapSnap);m.on('drag',e=>{const q=e.target.getLatLng();mapPts[i]=[+q.lng.toFixed(7),+q.lat.toFixed(7)]});m.on('dragend',mapDraw);
+    m.on('click',()=>{mapSnap();mapPts.splice(i,1);mapDraw()})});
+  const n=mapPts.length;let t=n?n+(n===1?' ponto':' pontos'):'Toca no mapa em cada canto do terreno';
+  if(n>=3){const c=mapPts.concat([mapPts[0]]);let per=0;for(let i=1;i<c.length;i++)per+=gD(c[i-1],c[i]);t+=' · <b>'+nf(Math.round(polyArea(c)*100)/100)+' ha</b> · '+mTxt(per)}
+  if(n&&n<3)t+=' — continua a tocar nos cantos';
+  $('#mapInfo').innerHTML=t;$('#mapOk').disabled=n<3;$('#mapUndo').disabled=!mapHist.length;
+}
+function mapLocate(){if(!('geolocation' in navigator))return;navigator.geolocation.getCurrentPosition(p=>{const ll=[p.coords.latitude,p.coords.longitude];if(mapMeL)mapMeL.remove();mapMeL=L.circleMarker(ll,{radius:8,color:'#fff',weight:2,fillColor:'#2a7fff',fillOpacity:1,interactive:false}).addTo(LM);LM.setView(ll,Math.max(LM.getZoom(),17))},()=>toast('Não consegui a tua localização.'),{enableHighAccuracy:true,timeout:15000})}
+$('#mapUndo').addEventListener('click',()=>{if(!mapHist.length)return;mapPts=JSON.parse(mapHist.pop());mapDraw()});
+$('#mapClear').addEventListener('click',()=>{if(!mapPts.length)return;mapSnap();mapPts=[];mapDraw()});
+$('#mapMe').addEventListener('click',mapLocate);
+$('#mapCancel').addEventListener('click',()=>$('#mapDlg').close());
+$('#mapOk').addEventListener('click',()=>{if(mapPts.length<3)return;const c=mapPts.concat([mapPts[0]]);$('#mapDlg').close();mapCb&&mapCb(c)});
+// medir: novo terreno desenhado
+$('#mDraw').addEventListener('click',()=>openMap('Desenhar terreno novo',mTrack&&mTrack.coords,c=>{
+  mTrack={name:'',coords:c};mOff=new Set();if(!$('#mGName').value)$('#mGName').value='Terreno desenhado';$('#mGCli').innerHTML=clientOpts(ownName());renderMed();
+  toast('Desenho com '+nf(Math.round(polyArea(c)*100)/100)+' ha. Dá-lhe um nome e guarda.')}));
+// editar o contorno de um terreno que já existe (ex.: deixar as árvores de fora)
+$('#terDraw').addEventListener('click',()=>{const x=terEditing;if(!x)return;openMap('Contorno: '+x.name,ring(x),c=>{
+  const b=c.slice(0,-1);x.coords=c;x.lat=+(b.reduce((s,p)=>s+p[1],0)/b.length).toFixed(6);x.lng=+(b.reduce((s,p)=>s+p[0],0)/b.length).toFixed(6);
+  const a=Math.round(polyArea(c)*100)/100;x.area=a;x.areaManual=false;$('#terArea').value=a;commit();toast('Contorno de “'+x.name+'” guardado: '+nf(a)+' ha.')},x)});
+
+
 /* ---------- GPS ligado ao relógio: hectares trabalhados ---------- */
 const GT={w:null,lock:null,cells:null,key:'',c:1,o:null,polys:null,last:null,acc:null,saveT:0};
 const gR=Math.PI/180,gRE=6371008.8;
