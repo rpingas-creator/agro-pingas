@@ -293,7 +293,7 @@ a,.maplink{color:#8e1f2f}
 @media (prefers-reduced-motion:no-preference){.job:active{transform:scale(.99)}}
 header.top{padding-top:env(safe-area-inset-top)}
 @media(display-mode:standalone){header.top{padding-top:max(env(safe-area-inset-top),20px)}}
-.gpsbox{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:10px 12px;color:#fff;font-size:14px}.gpsbox .gl{display:flex;align-items:center;gap:8px}.gpsbox .gl b{margin-left:auto;font-size:18px}.gpsbox .gd{width:10px;height:10px;border-radius:50%;background:#e0a526;flex:none}.gpsbox .gd.ok{background:#3ecf6e}.gpsbox .gbar{height:12px;border-radius:99px;background:rgba(255,255,255,.15);margin:8px 0 4px;overflow:hidden}.gpsbox .gbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#f5c400,#ffd84d);transition:width .6s}.gpsbox .gl2{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;color:#d9d2d2;font-size:13px;margin-top:2px}.pw{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);margin-top:-2px}.pw input{width:90px;min-height:36px}
+.gpsbox{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:10px 12px;color:#fff;font-size:14px}.gpsbox .gl{display:flex;align-items:center;gap:8px}.gpsbox .gl b{margin-left:auto;font-size:18px}.gpsbox .gd{width:10px;height:10px;border-radius:50%;background:#e0a526;flex:none}.gpsbox .gd.ok{background:#3ecf6e}.gpsbox .gbar{height:12px;border-radius:99px;background:rgba(255,255,255,.15);margin:8px 0 4px;overflow:hidden}.gpsbox .gbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#f5c400,#ffd84d);transition:width .6s}.gpsbox .gl2{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;color:#d9d2d2;font-size:13px;margin-top:2px}.gpsbox .geta{display:flex;align-items:center;gap:12px;margin:10px 0 4px;padding:10px 12px;border-radius:14px;background:rgba(62,207,110,.16);border:1px solid rgba(62,207,110,.45)}.gpsbox .geta b{font-size:34px;line-height:1;color:#7dffa9;font-variant-numeric:tabular-nums}.gpsbox .geta span{font-size:13px;line-height:1.3;color:#d9f5e3}.gpsbox .gl2:empty{display:none}.gpsbox .gfull{display:flex;gap:8px;align-items:center;margin-top:8px;font-size:14px;color:#fff}.gpsbox .gfull input{width:20px;height:20px}.pw{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);margin-top:-2px}.pw input{width:90px;min-height:36px}
 .tbtns{display:flex;gap:8px;align-items:stretch}.tbtns .punch{flex:1;min-width:0}.gpstog{flex:none;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font:800 15px Manrope,sans-serif;cursor:pointer;min-height:56px}.gpstog.on{background:#1f7a43;border-color:#3ecf6e}.gpstog .gd{width:10px;height:10px;border-radius:50%;background:#9a9282}.gpstog .gd.ok{background:#3ecf6e}
 </style>
 </head>
@@ -1085,7 +1085,7 @@ function group(list,key,label,color,valFn){
   return Object.entries(by).sort((a,b)=>b[1].m-a[1].m).map(([k,o])=>`<div class="prow">${label(k)}<span class="v">${hm(o.m)}${o.v?' · '+eur(o.v):''}</span><div class="bar"><i style="width:${tot?o.m/tot*100:0}%;background:${esc(color(k))}"></i></div></div>`).join('')||'<p class="empty">Sem horas neste período.</p>';
 }
 
-function rowsHtml(items){return items.map(e=>{const p=proj(e.project);return `<div class="e"><span class="t">${e.start}–${e.end}</span><div class="x"><div class="desc"><b>${esc(e.client)||'Sem cliente'}</b>${e.desc?' · '+esc(e.desc):''}</div><span class="chip"><i style="background:${esc(p.color)}"></i>${esc(p.name)}${e.pause?' · pausa '+e.pause+' min':''}${val(e)?' · '+eur(val(e)):''}${e.ha?' · '+nf(e.ha)+' ha (GPS)':''}${e.dist?' · '+(e.dist>=1000?nf(Math.round(e.dist/10)/100)+' km':nf(e.dist)+' m')+' (GPS)':''}</span>${(e.terrains||[]).some(id=>terr(id))?`<div class="terr">Terreno: ${(e.terrains||[]).map(terr).filter(Boolean).map(x=>esc(x.name)).join(', ')}</div>`:''}</div><span class="d">${hm(e.mins)}</span><div class="acts">${(jb=>jb?`<button class="ghost" data-oj="${esc(jb.id)}" style="color:var(--g)">${isDone(jb)?'Campanha':'Folha de obra'} ↗</button>`:`<button class="ghost" data-tc="${e.id}" style="color:var(--g)">→ Folha de obra</button>`)(e.job&&S.jobs.find(j=>j.id===e.job))}<button class="ghost" data-go="${e.id}">▶ Retomar</button><button class="ghost" data-ed="${e.id}">Editar</button></div></div>`}).join('')}
+function rowsHtml(items){return items.map(e=>{const p=proj(e.project);return `<div class="e"><span class="t">${e.start}–${e.end}</span><div class="x"><div class="desc"><b>${esc(e.client)||'Sem cliente'}</b>${e.desc?' · '+esc(e.desc):''}</div><span class="chip"><i style="background:${esc(p.color)}"></i>${esc(p.name)}${e.pause?' · pausa '+e.pause+' min':''}${val(e)?' · '+eur(val(e)):''}${e.ha?' · '+nf(e.ha)+(e.full?' ha (terreno todo)':' ha (GPS)'):''}${e.dist?' · '+(e.dist>=1000?nf(Math.round(e.dist/10)/100)+' km':nf(e.dist)+' m')+' (GPS)':''}</span>${(e.terrains||[]).some(id=>terr(id))?`<div class="terr">Terreno: ${(e.terrains||[]).map(terr).filter(Boolean).map(x=>esc(x.name)).join(', ')}</div>`:''}</div><span class="d">${hm(e.mins)}</span><div class="acts">${(jb=>jb?`<button class="ghost" data-oj="${esc(jb.id)}" style="color:var(--g)">${isDone(jb)?'Campanha':'Folha de obra'} ↗</button>`:`<button class="ghost" data-tc="${e.id}" style="color:var(--g)">→ Folha de obra</button>`)(e.job&&S.jobs.find(j=>j.id===e.job))}<button class="ghost" data-go="${e.id}">▶ Retomar</button><button class="ghost" data-ed="${e.id}">Editar</button></div></div>`}).join('')}
 function tFolhaOpts(){
   const cur=S.running&&S.running.job||$('#tFolha').dataset.v||'';
   const list=openJobs().sort((a,b)=>(a.client||'').localeCompare(b.client||'','pt'));
@@ -2339,7 +2339,14 @@ function gCover(trk,w,ts,st,final){
     if(final||!st.closeT||Date.now()-st.closeT>8000||st.ha==null){st.closeT=Date.now();
       const cl=gClose(st.cells,Math.max(1,Math.round(G_FILL/c)));let n=0;
       for(const kk of cl){if(!st.polys){n++;continue}let v=st.inC.get(kk);if(v===undefined){const ix=Math.round(kk/G_M),iy=kk-ix*G_M;v=st.polys.some(Q=>gInPoly((ix+.5)*c,(iy+.5)*c,Q));st.inC.set(kk,v)}if(v)n++}
-      st.ha=n*c*c/10000}}
+      // faixa entre a passagem de fora e a extrema (até uma largura): o telemóvel vai no meio do trator
+      let ed=0;if(st.polys){const kw=Math.max(1,Math.round(w/c)),cs=new Set(cl),edges=[];st.polys.forEach(Q=>{for(let i=0;i<Q.length;i++){const a=Q[i],b=Q[(i+1)%Q.length];edges.push([a,b])}});
+        const seen=new Set();for(const kk of cl){if(!st.inC.get(kk))continue;const ix=Math.round(kk/G_M),iy=kk-ix*G_M;
+          for(let dx=-kw;dx<=kw;dx++)for(let dy=-kw;dy<=kw;dy++){if(dx*dx+dy*dy>kw*kw)continue;const q=kk+dx*G_M+dy;if(cs.has(q)||seen.has(q))continue;seen.add(q);
+            const px=(ix+dx+.5)*c,py=(iy+dy+.5)*c;let v=st.inC.get(q);if(v===undefined){v=st.polys.some(Q=>gInPoly(px,py,Q));st.inC.set(q,v)}if(!v)continue;
+            let md=1e9;for(const [a,b] of edges){const ex=b[0]-a[0],ey=b[1]-a[1],L2=ex*ex+ey*ey||1e-9;let t=((px-a[0])*ex+(py-a[1])*ey)/L2;t=t<0?0:t>1?1:t;const d=Math.hypot(px-a[0]-t*ex,py-a[1]-t*ey);if(d<md)md=d;if(md<=w)break}
+            if(md<=w)ed++}}}
+      st.ha=(n+ed)*c*c/10000}}
   return st;
 }
 // simplificar o percurso guardado (Douglas-Peucker, 1 m)
@@ -2369,26 +2376,33 @@ function gPaint(){
   const ts=gJobTerr(r);GT.st=gCover(r.trk||[],w,ts,GT.st);const ha=GT.st.ha||0,tg=gTarget(r);
   let h='<div class="gl"><span class="gd'+(GT.w!=null&&GT.acc!=null&&GT.acc<=10?' ok':'')+'"></span>'+(GT.w==null?'GPS parado':GT.acc==null?'À espera de sinal GPS…':GT.acc>10?'Sinal GPS fraco ('+Math.round(GT.acc)+' m)':'GPS a gravar · largura '+nf(w)+' m')+'<b>'+nf(Math.round(ha*100)/100)+' ha</b></div>';
   if(tg){const pc=Math.min(1,ha/tg);h+='<div class="gbar"><i style="width:'+(pc*100).toFixed(1)+'%"></i></div><div class="gl2"><span>'+Math.round(pc*100)+'% de '+nf(Math.round(tg*100)/100)+' ha'+(GT.st.polys?'':' (sem contorno: conta tudo o que for feito)')+'</span>';
-    if(pc>=.05&&pc<1&&GT.st.first){const el=(Date.now()-GT.st.first)/60000,rest=el*(1-pc)/pc,end=new Date(Date.now()+rest*60000);h+='<span>Faltam ~'+hm(Math.round(rest))+' · acaba por volta das '+clk(end)+'</span>'}
+    // previsão como no GPS do carro: ritmo dos últimos ~10 min (se ainda não houver, a média desde o início)
+    const now=Date.now();GT.hist=(GT.hist||[]).filter(x=>now-x[0]<=20*60000&&x[2]===r.t0);GT.hist.push([now,ha,r.t0]);
+    let rate=null;const old=GT.hist.find(x=>now-x[0]<=10*60000);if(old&&now-old[0]>=4*60000&&ha>old[1])rate=(ha-old[1])/((now-old[0])/60000);
+    if(!rate&&GT.st.first&&ha>0)rate=ha/((now-GT.st.first)/60000);
+    if(pc>=.05&&pc<1&&rate>0){const rest=(tg-ha)/rate,end=new Date(now+rest*60000);h+='</div><div class="geta"><b>'+clk(end)+'</b><span>fim previsto<br>faltam ~'+hm(Math.round(rest))+'</span></div><div class="gl2">'}
+    else if(pc<.05&&pc<1)h+='<span>Fim previsto: a calcular (a partir de 5 %)</span>'
     else if(pc>=1)h+='<span>Terreno feito ✔</span>';
     h+='</div>'}
   else h+='<div class="gl2"><span>'+(r.job?'A folha de obra não tem terreno com área: liga um terreno para ver a percentagem.':'Escolhe uma folha de obra com terreno para veres a percentagem feita.')+'</span></div>';
   if(GT.w!=null)h+='<div class="gl2"><span>Mantém a app aberta e o ecrã ligado (de preferência no carregador).</span></div>';
+  if(tg)h+='<label class="gfull"><input type="checkbox" id="gFull"'+(r.full?' checked':'')+'> Fiz o terreno todo (conta '+nf(Math.round(tg*100)/100)+' ha ao parar)</label>';
   box.innerHTML=h;
 }
 const gPref=()=>{try{return localStorage.getItem('agro-gps')==='1'}catch(e){return false}};
 function gBtn(){const b=$('#gpsTog');if(!b)return;const r=S.running,md=gMode(r?r.project:$('#tProj').value);b.hidden=md==='none';const on=r?!!r.gps:gPref();b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.innerHTML='<span class="gd'+(on?' ok':'')+'"></span>'+(on?'GPS ligado':'GPS desligado')}
-function gMig2(){if(S.imports.includes('gps-v3'))return;let n=0;
-  S.entries.forEach(e=>{if(!e.trk||!e.gw||e.gv===3||e.trk.length<2)return;const ts=(e.terrains||[]).map(terr).filter(Boolean);const st=gCover(e.trk,e.gw,ts,null,true);if(e.ha0==null)e.ha0=e.ha;e.ha=Math.round(st.ha*100)/100;e.gv=3;n++});
-  S.imports.push('gps-v3');persist();if(n){render();toast('Hectares GPS recalculados com o método novo em '+n+(n===1?' registo.':' registos.'))}}
+function gMig2(){if(S.imports.includes('gps-v4'))return;let n=0;
+  S.entries.forEach(e=>{if(!e.trk||!e.gw||e.gv===4||e.full||e.trk.length<2)return;const ts=(e.terrains||[]).map(terr).filter(Boolean);const st=gCover(e.trk,e.gw,ts,null,true);if(e.ha0==null)e.ha0=e.ha;e.ha=Math.round(st.ha*100)/100;e.gv=4;n++});
+  S.imports.push('gps-v4');persist();if(n){render();toast('Hectares GPS recalculados com o método novo em '+n+(n===1?' registo.':' registos.'))}}
 function gTick(){if(booted){gMig();gMig2()}const r=S.running;if(r&&r.gps===undefined){r.gps=gPref();persist()}const want=!!(r&&r.gps&&gMode(r.project)!=='none');gBtn();if(want&&GT.w==null&&!document.hidden)gStartRun();else if(!want&&GT.w!=null)gStopRun();gPaint()}
 setInterval(gTick,2000);
 function gFinish(r,ent){
   gStopRun();if(!r.trk||r.trk.length<2)return;const w=svcW(r.project),md=gMode(r.project);if(md==='none')return;
   if(md==='dist')ent.dist=Math.round(gDistM(r.trk));
-  else if(w){const st=gCover(r.trk,w,gJobTerr(r),null,true);ent.ha=Math.round((st.ha||0)*100)/100;ent.gw=w;ent.gv=3}
+  else if(w){const st=gCover(r.trk,w,gJobTerr(r),null,true);ent.ha=Math.round((st.ha||0)*100)/100;ent.gw=w;ent.gv=4;if(r.full&&gTarget(r)){ent.haGps=ent.ha;ent.ha=Math.round(gTarget(r)*100)/100;ent.full=true}}
   ent.trk=gSimplify(r.trk,1).map(p=>[p[0],p[1]]);
 }
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='gFull'&&S.running){S.running.full=e.target.checked;persist();toast(e.target.checked?'Ao parar, conta o terreno todo.':'Ao parar, conta o que o GPS mediu.')}});
 $('#gpsTog').addEventListener('click',()=>{const r=S.running;
   if(r){r.gps=!r.gps;if(r.gps&&!('geolocation' in navigator)){r.gps=false;toast('Este aparelho não dá acesso ao GPS.')}persist();gTick();toast(r.gps?'GPS ligado: a contar o percurso.':'GPS desligado. O relógio continua a contar.')}
   else{const v=!gPref();try{localStorage.setItem('agro-gps',v?'1':'0')}catch(e){}gBtn();toast(v?'O GPS liga-se quando iniciares o relógio.':'O relógio vai contar sem GPS.')}
