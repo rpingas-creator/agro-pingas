@@ -533,6 +533,7 @@ header.top{padding-top:env(safe-area-inset-top)}
     <div class="g2 keep">
       <label>Largura de trabalho (m)<input data-k="cw" type="number" step="0.01" min="0" inputmode="decimal" placeholder="3"></label>
       <label>Dose que queres (kg/ha)<input data-k="ct" type="number" step="0.1" min="0" inputmode="decimal" placeholder="180"></label>
+      <label>Número de linhas (tubos de queda)<input data-k="cl" type="number" step="1" min="0" inputmode="numeric" placeholder="ex.: 24"></label>
     </div>
     <div class="seg" id="kMode" style="margin:10px 0"><button type="button" data-v="v" aria-pressed="true">Voltas à roda</button><button type="button" data-v="d" aria-pressed="false">Distância</button></div>
     <div class="g2 keep" id="kV">
@@ -1478,12 +1479,12 @@ let KV={},kMode='v';try{KV=JSON.parse(localStorage.getItem('agro-calc-v1')||'{}'
 const kn=k=>{const v=KV[k];return v===''||v==null?NaN:+String(v).replace(',','.')};
 const kbox=(v,l,c)=>`<div${c?' class="'+c+'"':''}><b>${v}</b><span>${l}</span></div>`;
 const f2=(v,d=2)=>isFinite(v)?nf(Math.round(v*10**d)/10**d):'—';
-const KP=['cw','ct','cn','cdi','cp'];
+const KP=['cw','ct','cn','cdi','cp','cl'];
 function kProfRender(){
   const sel=$('#kProf'),cur=KV._p||'';const ms=(S.maq||[]).filter(m=>m.kind!=='esp').sort((a,b)=>a.name.localeCompare(b.name,'pt'));
   sel.innerHTML='<option value="">— escolher máquina —</option>'+ms.map(m=>`<option value="${esc(m.id)}"${m.id===cur?' selected':''}>${esc(m.name)}</option>`).join('');
   const m=ms.find(x=>x.id===cur);$('#kPDel').hidden=!m;if(m&&document.activeElement!==$('#kPName'))$('#kPName').value=m.name;
-  $('#kPInfo').textContent=m?'Largura '+(m.cw||'—')+' m · '+(m.cn||'—')+' voltas · roda '+(m.cdi||'—')+' m'+(m.ct?' · '+m.ct+' kg/ha':'')+(m.cp?' · afinação '+m.cp:''):ms.length?'':'Guarda aqui os valores de cada máquina para não os esqueceres de um ano para o outro.';
+  $('#kPInfo').textContent=m?'Largura '+(m.cw||'—')+' m · '+(m.cn||'—')+' voltas · roda '+(m.cdi||'—')+' m'+(m.ct?' · '+m.ct+' kg/ha':'')+(m.cp?' · afinação '+m.cp:'')+(m.cl?' · '+m.cl+' linhas':''):ms.length?'':'Guarda aqui os valores de cada máquina para não os esqueceres de um ano para o outro.';
 }
 function calRender(){
   const f=norm($('#cFind').value),mz=id=>((S.maq||[]).find(m=>m.id===id)||{}).name||'';
@@ -1535,12 +1536,12 @@ function renderCalc(){
   {const sel=$('#kTer'),cur=KV.ater||'';const ts=S.terrains.slice().sort((a,b)=>a.name.localeCompare(b.name,'pt',{numeric:true}));sel.innerHTML='<option value="">Escrever a área à mão</option>'+ts.map(x=>`<option value="${esc(x.id)}"${x.id===cur?' selected':''}>${esc(x.name)}${+x.area?' · '+nf(x.area)+' ha':''}</option>`).join('')}
   [...$('#kMode').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===kMode));$('#kV').hidden=kMode!=='v';$('#kD').hidden=kMode!=='d';
   // 1 calibração
-  {const w=kn('cw'),t=kn('ct'),kg=kn('cg')/1000,pos=kn('cp');const dist=kMode==='v'?kn('cn')*Math.PI*kn('cdi'):kn('cd');const area=w*dist;const dose=kg/area*10000;
-   const exp=t*area/10000,ok=t>0&&area>0&&isFinite(exp);const ci=document.querySelector('#vK [data-k="cg"]');ci.placeholder=ok?f2(exp*1000,0):'1675';$('#kExp').textContent=ok?'Deve cair '+f2(exp*1000,0)+' g':'';
-   let h='';if(!(kg>0)&&ok)h+=kbox(f2(exp*1000,0)+' g','Deve cair na prova')+kbox(f2(area,1)+' m²','Área da prova ('+f2(dist,1)+' m)');
+  {const w=kn('cw'),t=kn('ct'),kg=kn('cg')/1000,pos=kn('cp'),nl=kn('cl')>0?Math.round(kn('cl')):0,pl=g=>nl?f2(g/nl,1)+' g por linha':'';const dist=kMode==='v'?kn('cn')*Math.PI*kn('cdi'):kn('cd');const area=w*dist;const dose=kg/area*10000;
+   const exp=t*area/10000,ok=t>0&&area>0&&isFinite(exp);const ci=document.querySelector('#vK [data-k="cg"]');ci.placeholder=ok?f2(exp*1000,0):'1675';$('#kExp').textContent=ok?'Deve cair '+f2(exp*1000,0)+' g'+(nl?' · '+pl(exp*1000):''):'';
+   let h='';if(!(kg>0)&&ok)h+=kbox(f2(exp*1000,0)+' g','Deve cair na prova')+(nl?kbox(f2(exp*1000/nl,1)+' g','Deve cair em cada linha ('+nl+' linhas)'):'')+kbox(f2(area,1)+' m²','Área da prova ('+f2(dist,1)+' m)');
    if(isFinite(dose)&&area>0){h+=kbox(f2(dose,1)+' kg/ha','Está a deitar')+kbox(f2(area,1)+' m²','Área da prova ('+f2(dist,1)+' m)');
      if(t>0){const d=(dose-t)/t*100;h+=kbox((d>0?'+':'')+f2(d,1)+'%',Math.abs(d)<=3?'Certo (diferença pequena)':d>0?'A mais do que queres':'A menos do que queres',Math.abs(d)<=3?'ok':'warn');if(isFinite(pos))h+=kbox(f2(pos*t/dose,1),'Afinação a experimentar')}}
-   if(kg>0&&ok)h+=kbox(f2(exp*1000,0)+' g','Devia cair');
+   if(kg>0&&ok)h+=kbox(f2(exp*1000,0)+' g','Devia cair')+(nl?kbox(f2(exp*1000/nl,1)+' g','Devia cair em cada linha')+kbox(f2(kg*1000/nl,1)+' g','Caiu em média por linha'):'');
    $('#kR1').innerHTML=h||'<p class="note">Preenche a largura, '+(kMode==='v'?'as voltas e o diâmetro da roda':'a distância')+' e as gramas recolhidas.</p>';
    $('#kR1b').textContent=isFinite(pos)&&t>0&&isFinite(dose)&&area>0?'A afinação sugerida é uma aproximação (como se a escala fosse proporcional). Faz nova prova para confirmar.':'';}
   // 2 prova
