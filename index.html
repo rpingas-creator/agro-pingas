@@ -2304,25 +2304,43 @@ function gMig(){if(S.imports.includes('gps-modo-1'))return;const n=x=>String(x||
 function gJobTerr(r){const j=r&&r.job&&S.jobs.find(x=>x.id===r.job);return j?(j.terrains||[]).map(terr).filter(Boolean):[]}
 function gTarget(r){const j=r&&r.job&&S.jobs.find(x=>x.id===r.job);const ts=gJobTerr(r);const a=ts.reduce((s,x)=>s+(+x.area||0),0);return a||(j&&+j.area)||0}
 // cobertura: percurso "pintado" com a largura da alfaia, numa grelha
-function gCover(trk,w,ts,st){
-  st=st||{cells:new Set(),o:null,polys:null,c:Math.max(.25,Math.min(1,w/3)),first:null};
-  if(!trk||trk.length<2||!w)return st;
+// cobertura: percurso alisado, "pintado" com a largura da alfaia numa grelha;
+// depois preenchem-se as riscas finas (até ~4 m) que o erro lateral do GPS deixa entre passagens vizinhas.
+const G_M=1048576,G_FILL=2;
+function gSmoothAt(P,i,k){
+  // só alisa em linha reta: perto de uma volta (mais de 25°) fica o ponto original, para não encurtar as passagens
+  const a0=Math.max(0,i-k),a1=Math.min(P.length-1,i+k);for(let j=a0+1;j<a1;j++){const u=[P[j][0]-P[j-1][0],P[j][1]-P[j-1][1]],v=[P[j+1][0]-P[j][0],P[j+1][1]-P[j][1]],nu=Math.hypot(...u),nv=Math.hypot(...v);if(nu>0&&nv>0&&(u[0]*v[0]+u[1]*v[1])/(nu*nv)<.906)return P[i]}
+  let sx=0,sy=0,n=0;for(let j=Math.max(0,i-k);j<=Math.min(P.length-1,i+k);j++){sx+=P[j][0];sy+=P[j][1];n++}return[sx/n,sy/n]}
+function gClose(cells,k){const off=[];for(let dx=-k;dx<=k;dx++)for(let dy=-k;dy<=k;dy++)if(dx*dx+dy*dy<=k*k)off.push(dx*G_M+dy);
+  const dil=new Set();cells.forEach(c=>{for(const o of off)dil.add(c+o)});const out=[];
+  dil.forEach(c=>{if(cells.has(c)){out.push(c);return}for(const o of off)if(!dil.has(c+o))return;out.push(c)});return out}
+function gCover(trk,w,ts,st,final){
+  st=st||{cells:new Set(),o:null,polys:null,c:Math.max(.25,Math.min(1,w/3)),first:null,done:1,inC:new Map()};
+  if(!trk||trk.length<2||!w){st.ha=st.ha||0;return st}
   if(!st.o){st.o=trk[0];const pl=ts.filter(x=>ring(x).length).map(x=>ring(x).map(p=>gXY(p,st.o)));st.polys=pl.length?pl:null}
-  const c=st.c,h=w/2;
-  for(let i=st.done||1;i<trk.length;i++){
-    const a=trk[i-1],b=trk[i],dt=(b[2]-a[2])/1000,d=gD(a,b);
-    if(dt<=0||dt>90||d>80)continue;const v=d/dt*3.6;if(v<.4||v>16)continue;
-    const A=gXY(a,st.o),B=gXY(b,st.o),dx=B[0]-A[0],dy=B[1]-A[1],L2=dx*dx+dy*dy||1e-9;
+  const c=st.c,h=w/2,timed=trk[0].length>2,K=timed?2:0;
+  const raw=trk.map(p=>gXY(p,st.o));const P=K?raw.map((_,i)=>gSmoothAt(raw,i,K)):raw;
+  const end=final?trk.length:trk.length-K;let added=false;
+  for(let i=st.done;i<end;i++){
+    const a=trk[i-1],b=trk[i],d=Math.hypot(raw[i][0]-raw[i-1][0],raw[i][1]-raw[i-1][1]);
+    if(d>80)continue;
+    if(timed){const dt=(b[2]-a[2])/1000;if(dt<=0||dt>90)continue;const v=d/dt*3.6;if(v<.4||v>16)continue}
+    const A=P[i-1],B=P[i],dx=B[0]-A[0],dy=B[1]-A[1],L2=dx*dx+dy*dy||1e-9;
     const x0=Math.floor((Math.min(A[0],B[0])-h)/c),x1=Math.ceil((Math.max(A[0],B[0])+h)/c),y0=Math.floor((Math.min(A[1],B[1])-h)/c),y1=Math.ceil((Math.max(A[1],B[1])+h)/c);
     for(let ix=x0;ix<=x1;ix++)for(let iy=y0;iy<=y1;iy++){
-      const k=ix*1048576+iy;if(st.cells.has(k))continue;
+      const kk=ix*G_M+iy;if(st.cells.has(kk))continue;
       const px=(ix+.5)*c,py=(iy+.5)*c;let t=((px-A[0])*dx+(py-A[1])*dy)/L2;t=t<0?0:t>1?1:t;
       if(Math.hypot(px-A[0]-t*dx,py-A[1]-t*dy)>h)continue;
-      if(st.polys&&!st.polys.some(P=>gInPoly(px,py,P)))continue;
-      st.cells.add(k);if(!st.first)st.first=b[2];
+      st.cells.add(kk);added=true;if(!st.first)st.first=timed?b[2]:1;
     }
   }
-  st.done=trk.length;st.ha=st.cells.size*c*c/10000;return st;
+  st.done=Math.max(st.done,end);
+  if(added||final||st.ha==null){
+    if(final||!st.closeT||Date.now()-st.closeT>8000||st.ha==null){st.closeT=Date.now();
+      const cl=gClose(st.cells,Math.max(1,Math.round(G_FILL/c)));let n=0;
+      for(const kk of cl){if(!st.polys){n++;continue}let v=st.inC.get(kk);if(v===undefined){const ix=Math.round(kk/G_M),iy=kk-ix*G_M;v=st.polys.some(Q=>gInPoly((ix+.5)*c,(iy+.5)*c,Q));st.inC.set(kk,v)}if(v)n++}
+      st.ha=n*c*c/10000}}
+  return st;
 }
 // simplificar o percurso guardado (Douglas-Peucker, 1 m)
 function gSimplify(trk,tol){if(trk.length<3)return trk;const o=trk[0],P=trk.map(p=>gXY(p,o)),keep=new Uint8Array(trk.length);keep[0]=keep[trk.length-1]=1;const st=[[0,trk.length-1]];
@@ -2334,7 +2352,7 @@ function gStartRun(){
   const r=S.running;r.trk=r.trk||[];GT.key=r.t0;GT.st=null;
   GT.w=navigator.geolocation.watchPosition(p=>{
     GT.acc=p.coords.accuracy;GT.last=Date.now();const r=S.running;if(!r||r.t0!==GT.key)return;
-    if(p.coords.accuracy<=20){const pt=[+p.coords.longitude.toFixed(7),+p.coords.latitude.toFixed(7),p.timestamp||Date.now()],q=r.trk[r.trk.length-1];
+    if(p.coords.accuracy<=10){const pt=[+p.coords.longitude.toFixed(7),+p.coords.latitude.toFixed(7),p.timestamp||Date.now()],q=r.trk[r.trk.length-1];
       if(!q||gD(q,pt)>=(gMode(r.project)==='dist'?3:Math.min(3,Math.max(1.5,svcW(r.project)/2)))){r.trk.push(pt);if(Date.now()-GT.saveT>30000){GT.saveT=Date.now();persist()}}}
     gPaint();
   },e=>{GT.err=e.code;if(e.code===1){gStopRun();toast('Sem autorização para usar a localização: o relógio continua, mas sem contar hectares.')}gPaint()},{enableHighAccuracy:true,maximumAge:0,timeout:30000});
@@ -2345,11 +2363,11 @@ document.addEventListener('visibilitychange',()=>{if(GT.w!=null&&!document.hidde
 function gPaint(){
   const r=S.running,box=$('#gpsBox');if(!box)return;
   const md=r?gMode(r.project):'none';const on=!!(r&&md!=='none'&&(r.gps||(r.trk&&r.trk.length>1)));box.hidden=!on;if(!on)return;
-  const sig='<span class="gd'+(GT.w!=null&&GT.acc!=null&&GT.acc<=20?' ok':'')+'"></span>'+(GT.w==null?'GPS desligado':GT.acc==null?'À espera de sinal GPS…':GT.acc>20?'Sinal GPS fraco ('+Math.round(GT.acc)+' m)':'GPS a gravar o trajeto');
+  const sig='<span class="gd'+(GT.w!=null&&GT.acc!=null&&GT.acc<=10?' ok':'')+'"></span>'+(GT.w==null?'GPS desligado':GT.acc==null?'À espera de sinal GPS…':GT.acc>10?'Sinal GPS fraco ('+Math.round(GT.acc)+' m)':'GPS a gravar o trajeto');
   if(md==='dist'){box.innerHTML='<div class="gl">'+sig+'<b>'+mFmt(gDistM(r.trk))+'</b></div><div class="gl2"><span>Distância percorrida</span>'+(GT.w!=null?'<span>Mantém a app aberta e o ecrã ligado.</span>':'')+'</div>';return}
-  const w=svcW(r.project);if(!w){box.innerHTML='<div class="gl"><span class="gd'+(GT.w!=null&&GT.acc!=null&&GT.acc<=20?' ok':'')+'"></span>'+(GT.w!=null?'GPS a gravar o percurso':'GPS desligado')+'</div><div class="gl2"><span>Este serviço não tem largura de trabalho: indica-a em Definições → Serviços e preços para contar hectares.</span></div>';return}
+  const w=svcW(r.project);if(!w){box.innerHTML='<div class="gl"><span class="gd'+(GT.w!=null&&GT.acc!=null&&GT.acc<=10?' ok':'')+'"></span>'+(GT.w!=null?'GPS a gravar o percurso':'GPS desligado')+'</div><div class="gl2"><span>Este serviço não tem largura de trabalho: indica-a em Definições → Serviços e preços para contar hectares.</span></div>';return}
   const ts=gJobTerr(r);GT.st=gCover(r.trk||[],w,ts,GT.st);const ha=GT.st.ha||0,tg=gTarget(r);
-  let h='<div class="gl"><span class="gd'+(GT.w!=null&&GT.acc!=null&&GT.acc<=20?' ok':'')+'"></span>'+(GT.w==null?'GPS parado':GT.acc==null?'À espera de sinal GPS…':GT.acc>20?'Sinal GPS fraco ('+Math.round(GT.acc)+' m)':'GPS a gravar · largura '+nf(w)+' m')+'<b>'+nf(Math.round(ha*100)/100)+' ha</b></div>';
+  let h='<div class="gl"><span class="gd'+(GT.w!=null&&GT.acc!=null&&GT.acc<=10?' ok':'')+'"></span>'+(GT.w==null?'GPS parado':GT.acc==null?'À espera de sinal GPS…':GT.acc>10?'Sinal GPS fraco ('+Math.round(GT.acc)+' m)':'GPS a gravar · largura '+nf(w)+' m')+'<b>'+nf(Math.round(ha*100)/100)+' ha</b></div>';
   if(tg){const pc=Math.min(1,ha/tg);h+='<div class="gbar"><i style="width:'+(pc*100).toFixed(1)+'%"></i></div><div class="gl2"><span>'+Math.round(pc*100)+'% de '+nf(Math.round(tg*100)/100)+' ha'+(GT.st.polys?'':' (sem contorno: conta tudo o que for feito)')+'</span>';
     if(pc>=.05&&pc<1&&GT.st.first){const el=(Date.now()-GT.st.first)/60000,rest=el*(1-pc)/pc,end=new Date(Date.now()+rest*60000);h+='<span>Faltam ~'+hm(Math.round(rest))+' · acaba por volta das '+clk(end)+'</span>'}
     else if(pc>=1)h+='<span>Terreno feito ✔</span>';
@@ -2360,12 +2378,15 @@ function gPaint(){
 }
 const gPref=()=>{try{return localStorage.getItem('agro-gps')==='1'}catch(e){return false}};
 function gBtn(){const b=$('#gpsTog');if(!b)return;const r=S.running,md=gMode(r?r.project:$('#tProj').value);b.hidden=md==='none';const on=r?!!r.gps:gPref();b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.innerHTML='<span class="gd'+(on?' ok':'')+'"></span>'+(on?'GPS ligado':'GPS desligado')}
-function gTick(){if(booted)gMig();const r=S.running;if(r&&r.gps===undefined){r.gps=gPref();persist()}const want=!!(r&&r.gps&&gMode(r.project)!=='none');gBtn();if(want&&GT.w==null&&!document.hidden)gStartRun();else if(!want&&GT.w!=null)gStopRun();gPaint()}
+function gMig2(){if(S.imports.includes('gps-v2'))return;let n=0;
+  S.entries.forEach(e=>{if(!e.trk||!e.gw||e.gv===2||e.trk.length<2)return;const ts=(e.terrains||[]).map(terr).filter(Boolean);const st=gCover(e.trk,e.gw,ts,null,true);e.ha0=e.ha;e.ha=Math.round(st.ha*100)/100;e.gv=2;n++});
+  S.imports.push('gps-v2');persist();if(n){render();toast('Hectares GPS recalculados com o método novo em '+n+(n===1?' registo.':' registos.'))}}
+function gTick(){if(booted){gMig();gMig2()}const r=S.running;if(r&&r.gps===undefined){r.gps=gPref();persist()}const want=!!(r&&r.gps&&gMode(r.project)!=='none');gBtn();if(want&&GT.w==null&&!document.hidden)gStartRun();else if(!want&&GT.w!=null)gStopRun();gPaint()}
 setInterval(gTick,2000);
 function gFinish(r,ent){
   gStopRun();if(!r.trk||r.trk.length<2)return;const w=svcW(r.project),md=gMode(r.project);if(md==='none')return;
   if(md==='dist')ent.dist=Math.round(gDistM(r.trk));
-  else if(w){const st=gCover(r.trk,w,gJobTerr(r));ent.ha=Math.round((st.ha||0)*100)/100;ent.gw=w}
+  else if(w){const st=gCover(r.trk,w,gJobTerr(r),null,true);ent.ha=Math.round((st.ha||0)*100)/100;ent.gw=w;ent.gv=2}
   ent.trk=gSimplify(r.trk,1).map(p=>[p[0],p[1]]);
 }
 $('#gpsTog').addEventListener('click',()=>{const r=S.running;
