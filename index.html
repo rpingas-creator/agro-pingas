@@ -2323,7 +2323,7 @@ function gCover(trk,w,ts,st,final){
   const end=final?trk.length:trk.length-K;let added=false;
   for(let i=st.done;i<end;i++){
     const a=trk[i-1],b=trk[i],d=Math.hypot(raw[i][0]-raw[i-1][0],raw[i][1]-raw[i-1][1]);
-    if(d>80)continue;
+    if(timed&&d>80)continue;
     if(timed){const dt=(b[2]-a[2])/1000;if(dt<=0||dt>90)continue;const v=d/dt*3.6;if(v<.4||v>16)continue}
     const A=P[i-1],B=P[i],dx=B[0]-A[0],dy=B[1]-A[1],L2=dx*dx+dy*dy||1e-9;
     const x0=Math.floor((Math.min(A[0],B[0])-h)/c),x1=Math.ceil((Math.max(A[0],B[0])+h)/c),y0=Math.floor((Math.min(A[1],B[1])-h)/c),y1=Math.ceil((Math.max(A[1],B[1])+h)/c);
@@ -2378,15 +2378,15 @@ function gPaint(){
 }
 const gPref=()=>{try{return localStorage.getItem('agro-gps')==='1'}catch(e){return false}};
 function gBtn(){const b=$('#gpsTog');if(!b)return;const r=S.running,md=gMode(r?r.project:$('#tProj').value);b.hidden=md==='none';const on=r?!!r.gps:gPref();b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.innerHTML='<span class="gd'+(on?' ok':'')+'"></span>'+(on?'GPS ligado':'GPS desligado')}
-function gMig2(){if(S.imports.includes('gps-v2'))return;let n=0;
-  S.entries.forEach(e=>{if(!e.trk||!e.gw||e.gv===2||e.trk.length<2)return;const ts=(e.terrains||[]).map(terr).filter(Boolean);const st=gCover(e.trk,e.gw,ts,null,true);e.ha0=e.ha;e.ha=Math.round(st.ha*100)/100;e.gv=2;n++});
-  S.imports.push('gps-v2');persist();if(n){render();toast('Hectares GPS recalculados com o método novo em '+n+(n===1?' registo.':' registos.'))}}
+function gMig2(){if(S.imports.includes('gps-v3'))return;let n=0;
+  S.entries.forEach(e=>{if(!e.trk||!e.gw||e.gv===3||e.trk.length<2)return;const ts=(e.terrains||[]).map(terr).filter(Boolean);const st=gCover(e.trk,e.gw,ts,null,true);if(e.ha0==null)e.ha0=e.ha;e.ha=Math.round(st.ha*100)/100;e.gv=3;n++});
+  S.imports.push('gps-v3');persist();if(n){render();toast('Hectares GPS recalculados com o método novo em '+n+(n===1?' registo.':' registos.'))}}
 function gTick(){if(booted){gMig();gMig2()}const r=S.running;if(r&&r.gps===undefined){r.gps=gPref();persist()}const want=!!(r&&r.gps&&gMode(r.project)!=='none');gBtn();if(want&&GT.w==null&&!document.hidden)gStartRun();else if(!want&&GT.w!=null)gStopRun();gPaint()}
 setInterval(gTick,2000);
 function gFinish(r,ent){
   gStopRun();if(!r.trk||r.trk.length<2)return;const w=svcW(r.project),md=gMode(r.project);if(md==='none')return;
   if(md==='dist')ent.dist=Math.round(gDistM(r.trk));
-  else if(w){const st=gCover(r.trk,w,gJobTerr(r),null,true);ent.ha=Math.round((st.ha||0)*100)/100;ent.gw=w;ent.gv=2}
+  else if(w){const st=gCover(r.trk,w,gJobTerr(r),null,true);ent.ha=Math.round((st.ha||0)*100)/100;ent.gw=w;ent.gv=3}
   ent.trk=gSimplify(r.trk,1).map(p=>[p[0],p[1]]);
 }
 $('#gpsTog').addEventListener('click',()=>{const r=S.running;
