@@ -1,25 +1,24 @@
-name: Assistente Telegram
+name: Assistente Telegram - remover
 
 on:
   push:
     branches: [main]
-    paths: ["supabase/functions/**", ".github/workflows/assistente.yml"]
+    paths: [".github/workflows/assistente.yml"]
   workflow_dispatch:
 
 jobs:
-  instalar:
+  remover:
     runs-on: ubuntu-latest
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       PROJECT_REF: mocvrclxtuvdlowaihgd
     steps:
-      - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v1
         with:
           version: latest
-      - name: Guardar o token do bot no Supabase
-        run: supabase secrets set --yes --project-ref "$PROJECT_REF" TELEGRAM_TOKEN="${{ secrets.TELEGRAM_TOKEN }}"
-      - name: Publicar a função agro-bot
-        run: supabase functions deploy agro-bot --yes --project-ref "$PROJECT_REF" --no-verify-jwt --use-api
-      - name: Ligar o bot à função (webhook)
-        run: curl -fsS "https://$PROJECT_REF.supabase.co/functions/v1/agro-bot?setup=1"
+      - name: Desligar o bot do Telegram
+        run: curl -fsS "https://api.telegram.org/bot${{ secrets.TELEGRAM_TOKEN }}/deleteWebhook?drop_pending_updates=true"
+      - name: Apagar a função agro-bot do Supabase
+        run: supabase functions delete agro-bot --yes --project-ref "$PROJECT_REF"
+      - name: Apagar o token do bot no Supabase
+        run: supabase secrets unset --yes --project-ref "$PROJECT_REF" TELEGRAM_TOKEN
