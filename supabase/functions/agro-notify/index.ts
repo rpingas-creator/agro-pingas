@@ -1,5 +1,5 @@
 // Agro-Pingas · notificações no telemóvel (Web Push), mesmo com a app fechada. v1
-// De hora a hora (GitHub Actions): resumo das 8h, folhas de amanhã às 20h, relógio esquecido.
+// De hora a hora (GitHub Actions): trabalhos de hoje às 8h, resumo do dia às 21h, relógio esquecido.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { newVapid, sendPush, type Sub, type Vapid } from "./webpush.ts";
 
@@ -48,20 +48,24 @@ const C = (s: S) => {
 };
 
 // ---------- conteúdo das notificações ----------
-function morning(s: S) {
-  const L = lis(), c = C(s), t = L.date;
-  const open = s.jobs.filter((j: S) => !c.isDone(j)), late = open.filter((j: S) => j.date && j.date < t).length, today = open.filter((j: S) => j.date === t);
-  const w = (L.wd + 6) % 7, a = addDays(t, -w), wm = s.entries.filter((e: S) => e.date >= a && e.date <= t).reduce((x: number, e: S) => x + e.mins, 0);
-  let due = 0; s.jobs.forEach((j: S) => { if (c.isDone(j) && !c.own(j.client)) due += c.falta(j); });
-  const parts = [today.length ? `Hoje: ${today.map((j: S) => c.svcName(j) + " — " + (j.client || "?")).slice(0, 2).join("; ")}${today.length > 2 ? " (+" + (today.length - 2) + ")" : ""}` : "Sem folhas marcadas para hoje", late ? `${late} ${late === 1 ? "folha atrasada" : "folhas atrasadas"}` : "", wm ? `semana: ${hm(wm)}` : "", due > 0.005 ? `por receber: ${eur(due)}` : ""].filter(Boolean);
-  return { title: "Bom dia! ☀️", body: parts.join(" · "), tag: "manha" };
+const tsName = (c: S, j: S) => (j.terrains || []).map(c.terr).filter(Boolean).map((x: S) => x.name)[0];
+function morning(s: S) { // 8h: trabalhos marcados para hoje
+  const c = C(s), t = lis().date;
+  const open = s.jobs.filter((j: S) => !c.isDone(j)), today = open.filter((j: S) => j.date === t), late = open.filter((j: S) => j.date && j.date < t);
+  if (!today.length && !late.length) return null;
+  const line = (j: S) => `${c.svcName(j)} — ${j.client || "?"}${tsName(c, j) ? " (" + tsName(c, j) + ")" : ""}`;
+  const body = [today.length ? today.slice(0, 4).map(line).join(" · ") + (today.length > 4 ? ` (+${today.length - 4})` : "") : "Nada marcado para hoje", late.length ? `⚠️ ${late.length} ${late.length === 1 ? "atrasada" : "atrasadas"}: ${late.slice(0, 2).map(line).join(" · ")}` : ""].filter(Boolean).join("\n");
+  return { title: today.length ? `Bom dia! Hoje: ${today.length} ${today.length === 1 ? "trabalho" : "trabalhos"} 🚜` : "Bom dia! ☀️", body, tag: "manha" };
 }
-function tomorrow(s: S) {
-  const c = C(s), tm = addDays(lis().date, 1);
-  const js = s.jobs.filter((j: S) => !c.isDone(j) && j.date === tm);
-  if (!js.length) return null;
-  const ts = (j: S) => (j.terrains || []).map(c.terr).filter(Boolean).map((x: S) => x.name)[0];
-  return { title: `Amanhã: ${js.length} ${js.length === 1 ? "trabalho" : "trabalhos"} 🚜`, body: js.slice(0, 3).map((j: S) => `${c.svcName(j)} — ${j.client || "?"}${ts(j) ? " (" + ts(j) + ")" : ""}`).join(" · ") + (js.length > 3 ? ` (+${js.length - 3})` : ""), tag: "amanha" };
+function evening(s: S) { // 21h: resumo do dia + o que há amanhã
+  const c = C(s), t = lis().date, tm = addDays(t, 1);
+  const es = s.entries.filter((e: S) => e.date === t), mins = es.reduce((a: number, e: S) => a + e.mins, 0);
+  const v = es.reduce((a: number, e: S) => a + c.val(e), 0), ha = es.reduce((a: number, e: S) => a + (+e.ha || 0), 0);
+  const by: S = {}; es.forEach((e: S) => { const n = c.proj(e.project).name || "Sem serviço"; by[n] = (by[n] || 0) + e.mins; });
+  const done = s.jobs.filter((j: S) => c.isDone(j) && j.date === t).length;
+  const tmj = s.jobs.filter((j: S) => !c.isDone(j) && j.date === tm);
+  const parts = [mins ? `Hoje: ${hm(mins)}${Object.keys(by).length > 1 ? " (" + Object.entries(by).sort((a: any, b: any) => b[1] - a[1]).map(([n, m]) => n + " " + hm(m as number)).join(", ") + ")" : " · " + Object.keys(by)[0]}${ha ? " · " + ha.toLocaleString("pt-PT", { maximumFractionDigits: 2 }) + " ha" : ""}${v ? " · " + eur(v) : ""}` : "Hoje não registaste horas.", done ? `${done} ${done === 1 ? "trabalho concluído" : "trabalhos concluídos"}` : "", tmj.length ? `Amanhã: ${tmj.slice(0, 3).map((j: S) => c.svcName(j) + " — " + (j.client || "?")).join(" · ")}${tmj.length > 3 ? ` (+${tmj.length - 3})` : ""}` : "Amanhã: nada marcado"].filter(Boolean);
+  return { title: "Resumo do dia 🌙", body: parts.join("\n"), tag: "noite" };
 }
 
 // ---------- chaves e subscrições ----------
@@ -83,8 +87,8 @@ async function tick() {
     const P = row.data as S, pr = P.prefs || {}; if (!(P.subs || []).length) continue;
     try {
       const { S: s } = await load(row.user_id); let ch = false;
-      if (pr.manha !== false && L.h >= 8 && L.h < 12 && P.morning !== L.date) { n += await pushAll(row.user_id, P, morning(s)); P.morning = L.date; ch = true; }
-      if (pr.amanha !== false && L.h >= 20 && P.eve !== L.date) { const t = tomorrow(s); if (t) n += await pushAll(row.user_id, P, t); P.eve = L.date; ch = true; }
+      if (pr.manha !== false && L.h >= 8 && L.h < 12 && P.morning !== L.date) { const m = morning(s); if (m) n += await pushAll(row.user_id, P, m); P.morning = L.date; ch = true; }
+      if (pr.amanha !== false && L.h >= 21 && P.eve !== L.date) { n += await pushAll(row.user_id, P, evening(s)); P.eve = L.date; ch = true; }
       const r = s.running;
       if (pr.relogio !== false && r && Date.now() - r.t0 > 10 * 3600e3 && P.warnRun !== r.t0) { n += await pushAll(row.user_id, P, { title: "O relógio ainda está a contar ⏱", body: `Já vai em ${hm((Date.now() - r.t0) / 60000)}. Esqueceste-te de o parar?`, tag: "relogio" }); P.warnRun = r.t0; ch = true; }
       if (ch) await putDoc(row.user_id, "push", P);
@@ -105,7 +109,7 @@ Deno.serve(async (req) => {
     if (url.searchParams.has("subscribe")) {
       if (b.sub?.endpoint) { P.subs = (P.subs || []).filter((x: Sub) => x.endpoint !== b.sub.endpoint); P.subs.push(b.sub); }
       if (b.prefs) P.prefs = { ...(P.prefs || {}), ...b.prefs };
-      if (!P.morning) P.morning = lis().date; if (!P.eve && lis().h >= 20) P.eve = lis().date;
+      if (!P.morning) P.morning = lis().date; if (!P.eve && lis().h >= 22) P.eve = lis().date;
       await putDoc(user, "push", P); return J({ ok: true, devices: P.subs.length });
     }
     if (url.searchParams.has("unsubscribe")) { P.subs = (P.subs || []).filter((x: Sub) => x.endpoint !== b.endpoint); await putDoc(user, "push", P); return J({ ok: true }); }
