@@ -1,0 +1,14 @@
+name: Assistente - avisos de hora a hora
+
+# Chama o assistente de hora a hora: resumo das 8h e aviso de relógio esquecido.
+on:
+  schedule:
+    - cron: "3 * * * *"
+  workflow_dispatch:
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verificar avisos
+        run: curl -fsS -X POST "https://mocvrclxtuvdlowaihgd.supabase.co/functions/v1/agro-bot?tick=1"
