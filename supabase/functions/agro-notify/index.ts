@@ -1,4 +1,4 @@
-// Agro-Pingas · notificações no telemóvel (Web Push), mesmo com a app fechada.
+// Agro-Pingas · notificações no telemóvel (Web Push), mesmo com a app fechada. v1
 // De hora a hora (GitHub Actions): resumo das 8h, folhas de amanhã às 20h, relógio esquecido.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { newVapid, sendPush, type Sub, type Vapid } from "./webpush.ts";
