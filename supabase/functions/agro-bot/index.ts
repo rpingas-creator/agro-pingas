@@ -156,7 +156,7 @@ const HELP = `Sou o assistente da Agro-Pingas. Podes escrever (ou ditar com o mi
 • <b>o João pagou 350€ com desconto de 10€</b>
 • <b>folhas</b> · <b>o que tenho amanhã</b>
 • <b>começa grade no Toi Ramalho</b> · <b>pára</b>
-• <b>estado</b> do relógio · <b>fardos</b>
+• <b>qual a largura do escarificador</b> · <b>preço da grade</b>\n• <b>a largura do escarificador é 3 m</b>\n• <b>estado</b> do relógio · <b>fardos</b>
 • <b>chama-me Rui</b>
 Todas as manhãs às 8h mando-te o resumo do dia.`;
 
@@ -233,6 +233,15 @@ function applyPay(main: S, s: S, client: string, amount: number | null, dsc: num
   return { paidTot, still, extra: left !== Infinity && left > 0.005 ? left : 0 };
 }
 
+// ---------- serviços: largura, preço, GPS, rendimento ----------
+const UL: Record<string, string> = { hora: "hora", ha: "ha", fardo: "fardo", m: "metro", un: "unidade" };
+function svcInfo(s: S, p: S) {
+  const es = s.entries.filter((e: S) => e.project === p.id && +e.ha > 0 && e.mins > 0);
+  const ha = es.reduce((a: number, e: S) => a + +e.ha, 0), mins = es.reduce((a: number, e: S) => a + e.mins, 0);
+  const mode = p.gpsMode === "area" ? "mede a área (ha)" : p.gpsMode === "dist" ? "mede o trajeto (metros)" : "não usa GPS";
+  return `🚜 <b>${esc(p.name)}</b>\n• Preço: ${+p.rate ? eur(+p.rate) + " por " + (UL[p.unit] || "hora") : "sem preço definido"}\n• GPS: ${mode}${p.gpsMode === "area" ? "\n• Largura de trabalho: " + (+p.width ? nf(+p.width) + " m" : "não definida") : ""}${ha ? "\n• Rendimento real: " + nf(ha / (mins / 60)) + " ha/h (" + nf(ha) + " ha em " + hm(mins) + ")" : ""}`;
+}
+
 // ---------- ligação conta ↔ Telegram ----------
 async function userOfChat(chat: number): Promise<{ user: string; link: S } | null> {
   const { data } = await db.from("agro_docs").select("user_id,data").eq("key", "tg").eq("data->>chat", String(chat)).maybeSingle();
@@ -266,6 +275,17 @@ async function onMessage(msg: S) {
   if (/^\/?(sair|desligar)$/.test(q)) { await db.from("agro_docs").delete().eq("user_id", user).eq("key", "tg"); return send(chat, "Desliguei o Telegram da tua conta. Para voltar, usa o botão Ligar na app.", { reply_markup: { remove_keyboard: true } }); }
   if (q === "para" || q === "parar" || /^(parar|stop|termina|terminar|acabei|desliga o relogio|para o relogio|para relogio)\b/.test(q)) return stopClock(user, chat, main, s);
   if (/\b(comeca|comecar|inicia|iniciar|arranca|arrancar|vou fazer|vou comecar|liga o relogio|start)\b/.test(q) || q === "comecar") return startClock(user, chat, main, s, q);
+  { // perguntas e alterações sobre um serviço
+    const p = bestMatch(q, s.projects, (x: S) => x.name) as S | null;
+    if (p && /(largura|preco|custa|cobro|cobras|tarifa|gps|rendimento|ha por hora|info|qual|quanto)/.test(q) && !/(comeca|inicia|arranca|pagou|deve)/.test(q)) {
+      const mw = q.match(/(?:largura|mede|tem)[a-z ]*?(\d+(?:[ ,.]\d+)?)\s*(m|metros)\b/);
+      if (mw && !/\?/.test(text) && /(\be de\b|\be \d|\bpassa\b|\bmuda\b|\bmete\b|\bpoe\b|\bdefine\b|\bfica\b|\btem\b|\bmede\b)/.test(q)) {
+        const w = +mw[1].replace(/[ ,]/, "."); const mp = main.projects.find((x: S) => x.id === p.id); mp.width = w; if (!mp.gpsMode || mp.gpsMode === "none") mp.gpsMode = "area";
+        await saveMain(user, main); return send(chat, `✅ ${esc(p.name)}: largura de trabalho ${nf(w)} m. O GPS passa a contar hectares com esta largura.`);
+      }
+      return send(chat, svcInfo(s, p));
+    }
+  }
   if (/\b(pagou|pagaram|ja pagou|recebi do|recebi da|liquidou)\b/.test(q) && !/quem/.test(q)) {
     const c = C(s); const cl = bestMatch(q, s.clients, (x: S) => x.name) as S | null;
     if (!cl) return send(chat, "De que cliente? Escreve por exemplo: <b>o Toi Ramalho pagou 350€ com desconto de 10€</b>.");
