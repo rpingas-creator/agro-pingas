@@ -18,8 +18,8 @@ jobs:
         with:
           version: latest
       - name: Guardar o token do bot no Supabase
-        run: supabase secrets set --project-ref "$PROJECT_REF" TELEGRAM_TOKEN="${{ secrets.TELEGRAM_TOKEN }}"
+        run: supabase secrets set --yes --project-ref "$PROJECT_REF" TELEGRAM_TOKEN="${{ secrets.TELEGRAM_TOKEN }}"
       - name: Publicar a função agro-bot
-        run: supabase functions deploy agro-bot --project-ref "$PROJECT_REF" --no-verify-jwt
+        run: supabase functions deploy agro-bot --yes --project-ref "$PROJECT_REF" --no-verify-jwt --use-api
       - name: Ligar o bot à função (webhook)
         run: curl -fsS "https://$PROJECT_REF.supabase.co/functions/v1/agro-bot?setup=1"
