@@ -153,6 +153,7 @@ const HELP = `Sou o assistente da Agro-Pingas. Podes escrever (ou ditar com o mi
 • <b>horas</b> hoje / ontem / esta semana / este mês
 • <b>quanto faturei</b> este mês / este ano
 • <b>quem me deve</b> · <b>quanto deve o João</b>
+• <b>o João pagou 350€ com desconto de 10€</b>
 • <b>folhas</b> · <b>o que tenho amanhã</b>
 • <b>começa grade no Toi Ramalho</b> · <b>pára</b>
 • <b>estado</b> do relógio · <b>fardos</b>
@@ -201,6 +202,37 @@ async function stopClock(user: string, chat: number, main: S, s: S) {
   return send(chat, `⏹ Registado: <b>${hm(ent.mins)}</b> (${ent.start}–${ent.end})${ent.project ? " · " + esc(c.proj(ent.project).name) : ""}${ent.client ? " · " + esc(ent.client) : ""}${v ? " · " + eur(v) : ""}`);
 }
 
+// ---------- pagamentos: "o Toi Ramalho pagou 350€ com desconto de 10€" ----------
+const money = (t: string) => +t.replace(/\./g, "").replace(",", ".");
+function parsePay(text: string) {
+  const t = text.toLowerCase();
+  const dm = t.match(/desconto(?: de)?\s*(\d+(?:[.,]\d+)?)\s*(%|€|eur|euros)?/);
+  const rest = dm ? t.replace(dm[0], " ") : t;
+  const am = rest.match(/(\d+(?:[.,]\d+)?)\s*(€|eur|euros)/) || rest.match(/pag(?:ou|aram|ou-me|ou me)\s+(\d+(?:[.,]\d+)?)/);
+  return { amount: am ? money(am[1]) : null as number | null, dsc: dm ? money(dm[1]) : 0, dscT: dm && dm[2] === "%" ? "%" : "€" };
+}
+function payPlan(s: S, client: string, amount: number | null, dsc: number, dscT: string) {
+  const c = C(s);
+  const js = s.jobs.filter((j: S) => j.client === client && c.isDone(j) && c.falta(j) > 0.005).sort((a: S, b: S) => String(a.date || "").localeCompare(String(b.date || "")));
+  const due = js.reduce((a: number, j: S) => a + c.falta(j), 0);
+  return { js, due };
+}
+function applyPay(main: S, s: S, client: string, amount: number | null, dsc: number, dscT: string) {
+  const c = C(s); const { js } = payPlan(s, client, amount, dsc, dscT);
+  const byId = (id: string) => main.jobs.find((x: S) => x.id === id);
+  if (dsc > 0 && js.length) { // desconto no trabalho mais recente por pagar
+    const j = byId(js[js.length - 1].id);
+    if (!+j.dsc) { j.dsc = dsc; j.dscT = dscT; } else if ((j.dscT || "€") === dscT) j.dsc = +j.dsc + dsc; else { j.dsc = dsc; j.dscT = dscT; }
+  }
+  const s2 = { ...s, jobs: main.jobs }; const c2 = C(s2);
+  let left = amount == null ? Infinity : amount, paidTot = 0;
+  for (const o of js) { const j = byId(o.id); const f = c2.falta(j); if (left <= 0.005 || f <= 0.005) continue;
+    const x = Math.min(left, f); left -= x; paidTot += x;
+    if (x >= f - 0.005) { j.pago = true; } else { j.paid = Math.round(((+j.paid || 0) + x) * 100) / 100; } }
+  const still = main.jobs.filter((j: S) => j.client === client && c2.isDone(j)).reduce((a: number, j: S) => a + c2.falta(j), 0);
+  return { paidTot, still, extra: left !== Infinity && left > 0.005 ? left : 0 };
+}
+
 // ---------- ligação conta ↔ Telegram ----------
 async function userOfChat(chat: number): Promise<{ user: string; link: S } | null> {
   const { data } = await db.from("agro_docs").select("user_id,data").eq("key", "tg").eq("data->>chat", String(chat)).maybeSingle();
@@ -234,6 +266,16 @@ async function onMessage(msg: S) {
   if (/^\/?(sair|desligar)$/.test(q)) { await db.from("agro_docs").delete().eq("user_id", user).eq("key", "tg"); return send(chat, "Desliguei o Telegram da tua conta. Para voltar, usa o botão Ligar na app.", { reply_markup: { remove_keyboard: true } }); }
   if (q === "para" || q === "parar" || /^(parar|stop|termina|terminar|acabei|desliga o relogio|para o relogio|para relogio)\b/.test(q)) return stopClock(user, chat, main, s);
   if (/\b(comeca|comecar|inicia|iniciar|arranca|arrancar|vou fazer|vou comecar|liga o relogio|start)\b/.test(q) || q === "comecar") return startClock(user, chat, main, s, q);
+  if (/\b(pagou|pagaram|ja pagou|recebi do|recebi da|liquidou)\b/.test(q) && !/quem/.test(q)) {
+    const c = C(s); const cl = bestMatch(q, s.clients, (x: S) => x.name) as S | null;
+    if (!cl) return send(chat, "De que cliente? Escreve por exemplo: <b>o Toi Ramalho pagou 350€ com desconto de 10€</b>.");
+    const p = parsePay(text); const { js, due } = payPlan(s, cl.name, p.amount, p.dsc, p.dscT);
+    if (!js.length) return send(chat, `${esc(cl.name)} não tem nada por pagar. 👍`);
+    const dv = p.dsc ? (p.dscT === "%" ? due * p.dsc / 100 : p.dsc) : 0, after = Math.max(0, due - dv - (p.amount ?? due - dv));
+    const idx = s.clients.indexOf(cl);
+    const txt = `💶 <b>${esc(cl.name)}</b> deve ${eur(due)} (${js.length} ${js.length === 1 ? "trabalho" : "trabalhos"}).\nVou registar: ${p.amount != null ? "pagamento de <b>" + eur(p.amount) + "</b>" : "pagamento de <b>tudo</b>"}${p.dsc ? " + desconto de <b>" + (p.dscT === "%" ? nf(p.dsc) + "%" : eur(p.dsc)) + "</b>" : ""}.\n${after <= 0.005 ? "Fica tudo pago. ✅" : "Fica a dever " + eur(after) + "."}\n\nConfirmas?`;
+    return send(chat, txt, { reply_markup: { inline_keyboard: [[{ text: "✅ Confirmar", callback_data: `pay:${idx}:${p.amount ?? "a"}:${p.dsc}:${p.dscT === "%" ? "p" : "e"}` }, { text: "Cancelar", callback_data: "cancel" }]] } });
+  }
   if (/(quem me deve|por receber|dividas|quanto me devem)/.test(q)) return send(chat, dueTxt(s));
   if (/(quanto (me )?deve|o que deve)/.test(q)) { const who = q.replace(/.*deve(m)?( me)?( o| a)?/, "").trim(); return send(chat, dueTxt(s, who)); }
   if (/(fatur|facturei|ganhei|recebi|dinheiro|valor)/.test(q)) return send(chat, billTxt(s, q));
@@ -251,6 +293,13 @@ async function onCallback(cb: S) {
   const { S: s, main } = await load(u.user);
   const d = String(cb.data || "");
   if (d.startsWith("start:")) { const id = d.slice(6); if (id === "-") { if (s.running) return send(chat, runTxt(s)); main.running = { t0: Date.now(), client: "", project: "", desc: "", gps: false }; await saveMain(u.user, main); return send(chat, `▶️ Relógio iniciado às ${lis().clk}. Escolhe o cliente e o serviço na app quando puderes.`); } return startClock(u.user, chat, main, s, "", id); }
+  if (d === "cancel") return send(chat, "Cancelado. Não registei nada.");
+  if (d.startsWith("pay:")) {
+    const [, i, a, ds, t] = d.split(":"); const cl = s.clients[+i]; if (!cl) return send(chat, "Não encontrei o cliente.");
+    const r = applyPay(main, s, cl.name, a === "a" ? null : +a, +ds || 0, t === "p" ? "%" : "€");
+    await saveMain(u.user, main);
+    return send(chat, `✅ Registado: ${esc(cl.name)} pagou ${eur(r.paidTot)}${+ds ? " (com desconto)" : ""}.${r.still > 0.005 ? "\nAinda deve " + eur(r.still) + "." : "\nJá não deve nada."}${r.extra ? "\n⚠️ Sobraram " + eur(r.extra) + " que não correspondem a nenhum trabalho por pagar." : ""}`);
+  }
   if (d === "stop") return stopClock(u.user, chat, main, s);
   if (d === "keep") return send(chat, "Ok, o relógio continua a contar. 👍");
 }
