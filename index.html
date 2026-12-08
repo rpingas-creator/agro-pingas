@@ -297,6 +297,7 @@ header.top{padding-top:env(safe-area-inset-top)}
 .tbtns{display:flex;gap:8px;align-items:stretch}.tbtns .punch{flex:1;min-width:0}.gpstog{flex:none;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font:800 15px Manrope,sans-serif;cursor:pointer;min-height:56px}.gpstog.on{background:#1f7a43;border-color:#3ecf6e}.gpstog .gd{width:10px;height:10px;border-radius:50%;background:#9a9282}.gpstog .gd.ok{background:#3ecf6e}
 #mapDlg{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:#000}#mapDlg::backdrop{background:#000}.mapwrap{position:relative;width:100%;height:100%}#mapBox{position:absolute;inset:0}.maptop{position:absolute;z-index:1000;left:8px;right:56px;top:calc(8px + env(safe-area-inset-top));background:rgba(20,20,20,.82);color:#fff;border-radius:14px;padding:8px 12px;display:flex;flex-direction:column;gap:2px;font-size:14px;backdrop-filter:blur(8px)}.maptop small{color:#cfc7c7;font-size:11.5px;line-height:1.3}.mapbar{position:absolute;z-index:1000;left:8px;right:8px;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;gap:6px;align-items:center;background:rgba(20,20,20,.82);border-radius:16px;padding:8px;backdrop-filter:blur(8px)}.mapbar .sp{flex:1}.mapbar button{min-height:44px}.mapbar .ghost{color:#fff}.leaflet-top.leaflet-right{top:calc(env(safe-area-inset-top))}.mapPt{background:#f5c400;border:2.5px solid #fff;border-radius:50%;box-shadow:0 1px 4px rgba(0,0,0,.6)}.mapPt.first{background:#7a1f2b}.mapMid{background:rgba(255,255,255,.75);border:2px solid #f5c400;border-radius:50%}.lowz .mapLbl{display:none}.mapLbl{color:#fff;font:700 12px Manrope,sans-serif;text-shadow:0 1px 3px #000;white-space:nowrap;transform:translate(-50%,-50%)}
 #wmDlg{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:#000}#wmDlg::backdrop{background:#000}#wmBox{position:absolute;inset:0}.gmap{margin-top:10px;width:100%;min-height:42px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:#fff;font:800 14px Manrope,sans-serif}.rrow{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:8px 0;border-bottom:1px solid var(--line)}.rrow:last-child{border-bottom:0}.rrow small{grid-column:1/-1;color:var(--mute)}
+.nfo{display:flex;gap:10px;align-items:center;font-size:15px;color:var(--ink)}.nfo input{width:20px;height:20px;flex:none}#nfOpts[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -784,6 +785,7 @@ header.top{padding-top:env(safe-area-inset-top)}
         <label hidden><input type="checkbox" id="bkAuto"></label>
         <div class="rowb" style="margin-top:12px"><button type="button" class="sm" id="bkNow">Descarregar cópia</button><button type="button" class="ghost sm" id="bkRestore">Restaurar cópia…</button><input type="file" id="bkFile" accept=".json,application/json" hidden></div>
         <p class="note" style="margin:10px 0 0">Os dados já ficam guardados no Supabase. A cópia é um ficheiro .json extra que podes guardar onde quiseres (Ficheiros, Google Drive…). “Restaurar cópia” também serve para trazer os dados da app antiga.</p><div id="bkAutoList"></div>
+        <h3 style="margin:18px 0 6px">Notificações</h3><p class="note" id="nfTxt" style="margin:0 0 8px"></p><div class="rowb" style="gap:8px;flex-wrap:wrap"><button type="button" class="primary" id="nfOn" hidden>Ativar notificações</button><button type="button" class="sm" id="nfTest" hidden>Enviar teste</button></div><div id="nfOpts" hidden style="display:grid;gap:8px;margin-top:10px"><label class="nfo"><input type="checkbox" id="nf_manha"> Resumo da manhã (8h)</label><label class="nfo"><input type="checkbox" id="nf_amanha"> Trabalhos de amanhã (20h)</label><label class="nfo"><input type="checkbox" id="nf_relogio"> Relógio esquecido (mais de 10 h)</label><label class="nfo"><input type="checkbox" id="nf_trabalho"> Avisos do trabalho com GPS (falta pouco, terreno feito, trator parado)</label></div>
       </div>
       <p class="note" id="sampleNote" hidden>Ainda sem horas registadas. <button type="button" class="ghost" id="loadSample" style="padding:0;min-height:auto;text-decoration:underline;display:inline">Experimentar com horas de exemplo</button></p>
     </aside>
@@ -2307,6 +2309,45 @@ $('#loadSample').addEventListener('click',()=>{
 
 $('#ticks').innerHTML=Array.from({length:12},(_,i)=>{const a=i/12*2*Math.PI,r1=74,r2=i%3===0?66:70;return `<line x1="${110+r1*Math.cos(a)}" y1="${110+r1*Math.sin(a)}" x2="${110+r2*Math.cos(a)}" y2="${110+r2*Math.sin(a)}"/>`}).join('');
 setInterval(tick,1000);
+/* ---------- notificações no telemóvel ---------- */
+const NF_URL=()=>CFG().url+'/functions/v1/agro-notify';
+const nfIOS=/iPhone|iPad|iPod/.test(navigator.userAgent),nfStand=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+const nfPrefs=()=>{try{return JSON.parse(localStorage.getItem('agro-nf')||'{}')}catch(e){return{}}};
+const nfSave=p=>{try{localStorage.setItem('agro-nf',JSON.stringify(p))}catch(e){}};
+const nfUb64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
+async function nfCall(q,body){const ses=await tgToken();if(!ses)throw new Error('sem sessão');const r=await fetch(NF_URL()+'?'+q,{method:'POST',headers:{'content-type':'application/json',apikey:CFG().key,Authorization:'Bearer '+ses.access_token},body:JSON.stringify(body||{})});if(!r.ok&&r.status!==401)throw new Error('servidor '+r.status);return r.json()}
+async function nfState(){
+  const el=$('#nfTxt');if(!el)return;const p=Object.assign({manha:true,amanha:true,relogio:true,trabalho:true},nfPrefs());
+  ['manha','amanha','relogio','trabalho'].forEach(k=>{const c=$('#nf_'+k);if(c)c.checked=p[k]!==false});
+  const sup='Notification' in window&&'serviceWorker' in navigator&&'PushManager' in window;
+  let on=false;try{if(sup&&Notification.permission==='granted'){const reg=await navigator.serviceWorker.ready;on=!!(await reg.pushManager.getSubscription())}}catch(e){}
+  if(nfIOS&&!nfStand())el.innerHTML='No iPhone as notificações só funcionam com a app <b>instalada no ecrã principal</b>: no Safari, Partilhar → Adicionar ao ecrã principal, e abre-a pelo ícone.';
+  else if(!sup)el.textContent='Este navegador não deixa receber notificações.';
+  else if(Notification.permission==='denied')el.innerHTML='As notificações estão bloqueadas para a app. Ativa-as nas <b>Definições do telemóvel → Notificações → Agro-Pingas</b>.';
+  else el.innerHTML=on?'✅ Notificações ativas neste aparelho.':'Recebe o resumo da manhã, os trabalhos de amanhã e avisos, mesmo com a app fechada.';
+  $('#nfOn').hidden=on||!sup||(nfIOS&&!nfStand())||Notification.permission==='denied';$('#nfTest').hidden=!on;$('#nfOpts').hidden=!on;
+}
+$('#nfOn').addEventListener('click',async()=>{
+  try{const perm=await Notification.requestPermission();if(perm!=='granted'){nfState();return toast('Sem autorização para notificações.')}
+    const reg=await navigator.serviceWorker.ready;const {key}=await nfCall('vapid');if(!key)throw new Error('O serviço de notificações ainda não está instalado.');
+    let sub=await reg.pushManager.getSubscription();if(sub)await sub.unsubscribe();
+    sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:nfUb64(key)});
+    await nfCall('subscribe',{sub:sub.toJSON(),prefs:Object.assign({manha:true,amanha:true,relogio:true},nfPrefs())});
+    toast('Notificações ativadas! 🔔');nfState()}catch(e){toast('Não consegui ativar: '+(e&&e.message||'erro'))}});
+$('#nfTest').addEventListener('click',async()=>{try{const r=await nfCall('test');toast(r.ok?'Notificação de teste enviada.':'O teste não chegou a nenhum aparelho.')}catch(e){toast('Não consegui enviar o teste.')}});
+document.addEventListener('change',async e=>{const m=e.target.id&&e.target.id.match(/^nf_(\w+)$/);if(!m)return;const p=nfPrefs();p[m[1]]=e.target.checked;nfSave(p);if(m[1]!=='trabalho')try{await nfCall('subscribe',{prefs:{[m[1]]:e.target.checked}})}catch(err){}});
+// avisos do trabalho em curso (a app está aberta no trator)
+async function nfLocal(title,body,tag){if(nfPrefs().trabalho===false)return;try{if(Notification.permission!=='granted')return toast(title+' — '+body);const reg=await navigator.serviceWorker.ready;await reg.showNotification(title,{body,tag,icon:'icon-192.png',badge:'icon-192.png',vibrate:[200,100,200],data:{url:'./'}})}catch(e){toast(title+' — '+body)}if(navigator.vibrate)navigator.vibrate([200,100,200])}
+function nfWatch(){const r=S.running;if(!r)return;r.nt=r.nt||{};let ch=false;
+  if(GT.st&&r.gps&&gMode(r.project)==='area'){const tg=gTarget(r),ha=GT.st.ha||0;
+    if(tg&&ha/tg>=.9&&ha/tg<1&&!r.nt.p90){r.nt.p90=1;ch=true;const tx=$('#gpsBox .geta b');nfLocal('Falta pouco 🌾',Math.round(ha/tg*100)+'% feito ('+nf(Math.round(ha*100)/100)+' de '+nf(Math.round(tg*100)/100)+' ha)'+(tx?' · fim previsto às '+tx.textContent:''),'p90')}
+    if(tg&&ha/tg>=1&&!r.nt.p100){r.nt.p100=1;ch=true;nfLocal('Terreno feito ✅',nf(Math.round(ha*100)/100)+' ha em '+hm((Date.now()-r.t0)/60000)+'. Não te esqueças de parar o relógio.','p100')}}
+  if(r.gps&&r.trk&&r.trk.length>1){const last=r.trk[r.trk.length-1][2]||0;if(last&&Date.now()-last>30*60000&&r.nt.idle!==last){r.nt.idle=last;ch=true;nfLocal('Trator parado ⏸','Há 30 minutos sem andar e o relógio continua a contar. Queres parar?','idle')}}
+  if(ch)persist()}
+setInterval(nfWatch,20000);
+setTimeout(nfState,2500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)nfState()});
+
+
 async function tgToken(){try{const c=await sbClient();const {data}=await c.auth.getSession();return data&&data.session}catch(e){return null}}
 // mudanças feitas noutro aparelho: junta-as antes de guardar e verifica de 15 em 15 s
 var cloudStamp=0,extBusy=false;

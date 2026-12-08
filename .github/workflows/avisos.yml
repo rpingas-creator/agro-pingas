@@ -1,0 +1,14 @@
+name: Notificações - de hora a hora
+
+# Resumo das 8h, trabalhos de amanhã às 20h e relógio esquecido.
+on:
+  schedule:
+    - cron: "3 * * * *"
+  workflow_dispatch:
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Enviar notificações
+        run: curl -fsS -X POST "https://mocvrclxtuvdlowaihgd.supabase.co/functions/v1/agro-notify?tick=1"
