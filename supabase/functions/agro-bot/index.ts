@@ -177,8 +177,8 @@ async function startClock(user: string, chat: number, main: S, s: S, q: string, 
   const te = bestMatch(q, s.terrains, (x: S) => x.name) as S | null;
   if (!job) { const cands = open.filter((j: S) => (te && (j.terrains || []).includes(te.id)) || (cl && j.client === cl.name)).filter((j: S) => !p || j.service === p.id || norm(j.tipo) === norm(p.name)); if (cands.length === 1) job = cands[0]; }
   if (!job && !p && !cl && !te) {
-    const today = lis().date, list = open.filter((j: S) => !j.date || j.date <= addDays(today, 1)).slice(0, 8);
-    const kb = list.map((j: S) => [{ text: `${j.client || "—"} · ${c.svcName(j)}`.slice(0, 60), callback_data: "start:" + j.id }]);
+    const list = open.slice().sort((a: S, b: S) => String(a.date || "9").localeCompare(String(b.date || "9"))).slice(0, 10);
+    const kb = list.map((j: S) => { const ts = (j.terrains || []).map(c.terr).filter(Boolean).map((x: S) => x.name); return [{ text: `${j.client || "—"} · ${c.svcName(j)}${ts.length ? " · " + ts[0] : ""}${j.date ? " · " + fdate(j.date) : ""}`.slice(0, 64), callback_data: "start:" + j.id }]; });
     kb.push([{ text: "Sem folha (só o relógio)", callback_data: "start:-" }]);
     return send(chat, "Em que trabalho vais começar?", { reply_markup: { inline_keyboard: kb } });
   }
