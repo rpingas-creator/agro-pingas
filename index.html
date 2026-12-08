@@ -298,6 +298,7 @@ header.top{padding-top:env(safe-area-inset-top)}
 #mapDlg{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:#000}#mapDlg::backdrop{background:#000}.mapwrap{position:relative;width:100%;height:100%}#mapBox{position:absolute;inset:0}.maptop{position:absolute;z-index:1000;left:8px;right:56px;top:calc(8px + env(safe-area-inset-top));background:rgba(20,20,20,.82);color:#fff;border-radius:14px;padding:8px 12px;display:flex;flex-direction:column;gap:2px;font-size:14px;backdrop-filter:blur(8px)}.maptop small{color:#cfc7c7;font-size:11.5px;line-height:1.3}.mapbar{position:absolute;z-index:1000;left:8px;right:8px;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;gap:6px;align-items:center;background:rgba(20,20,20,.82);border-radius:16px;padding:8px;backdrop-filter:blur(8px)}.mapbar .sp{flex:1}.mapbar button{min-height:44px}.mapbar .ghost{color:#fff}.leaflet-top.leaflet-right{top:calc(env(safe-area-inset-top))}.mapPt{background:#f5c400;border:2.5px solid #fff;border-radius:50%;box-shadow:0 1px 4px rgba(0,0,0,.6)}.mapPt.first{background:#7a1f2b}.mapMid{background:rgba(255,255,255,.75);border:2px solid #f5c400;border-radius:50%}.lowz .mapLbl{display:none}.mapLbl{color:#fff;font:700 12px Manrope,sans-serif;text-shadow:0 1px 3px #000;white-space:nowrap;transform:translate(-50%,-50%)}
 #wmDlg{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:#000}#wmDlg::backdrop{background:#000}#wmBox{position:absolute;inset:0}.gmap{margin-top:10px;width:100%;min-height:42px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:#fff;font:800 14px Manrope,sans-serif}.rrow{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:8px 0;border-bottom:1px solid var(--line)}.rrow:last-child{border-bottom:0}.rrow small{grid-column:1/-1;color:var(--mute)}
 .nfo{display:flex;gap:10px;align-items:center;font-size:15px;color:var(--ink)}.nfo input{width:20px;height:20px;flex:none}#nfOpts[hidden]{display:none!important}
+.job .wx{margin-top:6px;font-size:13px;color:var(--mute)}.job .wx.bad,.wxl.bad{color:#b3261e;font-weight:700}.hrow{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}.hrow span{flex:1}.hrow small{display:block;color:var(--mute)}.hcamp{margin-top:6px}.hcamp summary{font-weight:800;cursor:pointer;padding:6px 0}
 </style>
 </head>
 <body>
@@ -864,7 +865,8 @@ header.top{padding-top:env(safe-area-inset-top)}
     <div id="jHrs" hidden><span class="lbl">Horas registadas nesta folha</span><div id="jHrsList"></div><button type="button" class="ghost" id="jAddH" style="color:var(--g);font-weight:800;padding-left:0">+ Adicionar horas a esta folha</button></div>
     <button type="button" class="ghost" id="jUseH" hidden style="justify-self:start;color:var(--g)"></button>
     <p class="note" id="jEta" hidden style="margin:0;font-weight:700"></p>
-    <div class="rowb" style="gap:8px;flex-wrap:wrap"><button type="button" class="sm" id="jMap" hidden>🗺 Ver mapa do trabalho</button><button type="button" class="sm" id="jShare" hidden>Enviar resumo ao cliente</button></div>
+    <p class="note wxl" id="jWx" hidden style="margin:0"></p>
+    <div class="rowb" style="gap:8px;flex-wrap:wrap"><button type="button" class="sm" id="jMap" hidden>🗺 Ver mapa do trabalho</button><button type="button" class="sm" id="jShare" hidden>Enviar resumo ao cliente</button><button type="button" class="sm" id="jOrc">📄 Orçamento</button></div>
     <div class="g3 wrap">
       <label>Estado<select id="jEst"><option>Por começar</option><option>Em curso</option><option>Concluído</option></select></label>
       <label>Pagamento<select id="jPag"><option value="0">Por pagar</option><option value="1">Pago</option></select></label>
@@ -884,6 +886,16 @@ header.top{padding-top:env(safe-area-inset-top)}
   <div class="maptop"><b id="wmTitle">Mapa do trabalho</b><span id="wmInfo"></span><small>Amarelo: faixa da alfaia · azul: trajeto · verde: contorno do terreno</small></div>
   <div class="mapbar"><button type="button" class="sm" id="wmShare" hidden>Enviar ao cliente</button><span class="sp"></span><button type="button" class="primary" id="wmClose">Fechar</button></div>
 </div></dialog>
+<dialog id="orcDlg"><form method="dialog" style="padding:18px;display:grid;gap:10px">
+  <h3 style="margin:0">Orçamento</h3><p class="note" id="orcCli" style="margin:0"></p>
+  <div class="g2"><label>Área (ha)<input id="orcArea" type="number" min="0" step="0.01" inputmode="decimal"></label><label>Rendimento (ha/h)<input id="orcRate" type="number" min="0" step="0.01" inputmode="decimal" placeholder="—"></label></div>
+  <div class="g2"><label id="orcUnitL">Quantidade (<span id="orcUnit">h</span>)<input id="orcQty" type="number" min="0" step="0.25" inputmode="decimal"></label><label>Preço unitário (€)<input id="orcPrice" type="number" min="0" step="0.01" inputmode="decimal"></label></div>
+  <label>IVA<select id="orcIva"><option value="0">Sem IVA</option><option value="6">6%</option><option value="13">13%</option><option value="23">23%</option></select></label>
+  <label>Notas para o cliente<input id="orcNotes" autocomplete="off" placeholder="Ex.: inclui transporte da máquina"></label>
+  <p class="note" style="margin:0">Os bens, despesas e desconto da folha de obra entram também no orçamento.</p>
+  <div class="calc"><span class="note">Total</span><b id="orcTot">0 €</b></div>
+  <div class="rowb" style="gap:8px"><button type="button" class="ghost" id="orcCancel">Cancelar</button><span class="sp"></span><button type="button" class="primary" id="orcGo">Gerar PDF e enviar</button></div>
+</form></dialog>
 <dialog id="terDlg">
   <form id="terForm" method="dialog">
     <h3 style="margin:0">Editar terreno</h3>
@@ -891,7 +903,7 @@ header.top{padding-top:env(safe-area-inset-top)}
     <div class="g2 keep"><label>Proprietário<select id="terClient"></select></label><label>Área (ha)<input id="terArea" type="number" min="0" step="0.01" inputmode="decimal"></label></div>
     <label>Cultura<input id="terCrop" autocomplete="off" list="crops" placeholder="Aveia, azevém, feno…"></label><datalist id="crops"><option value="Aveia Mistura"><option value="Azevem"><option value="Feno Espontâneo"><option value="Sem Colheita"></datalist>
     <button type="button" class="sm" id="terDraw" style="min-height:44px">Desenhar / corrigir contorno no mapa</button>
-    <p class="note" id="terInfo" style="margin:0"></p>
+    <p class="note" id="terInfo" style="margin:0"></p><div id="terHist"></div>
     <div class="rowb"><button type="button" class="ghost" id="terDel" style="color:var(--red)">Apagar</button><span class="sp"></span><button type="button" class="ghost" id="terCancel">Cancelar</button><button type="submit" class="primary" style="min-height:48px;font-size:15px">Guardar</button></div>
   </form>
 </dialog>
@@ -2279,7 +2291,7 @@ $('#terFile').addEventListener('change',async()=>{
 $('#terSearch').addEventListener('input',renderTerrains);
 $('#terList').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.te){const x=terr(b.dataset.te);if(!x)return;terEditing=x;$('#terName').value=x.name;$('#terCrop').value=x.crop||'';$('#terClient').innerHTML=clientOpts(x.client||'');$('#terArea').value=x.area??'';const n=terrUse(x.id).length;$('#terInfo').textContent=(x.alias?'No GPS do trator chama-se “'+x.alias+'”'+(x.gpsArea?' ('+nf(x.gpsArea)+' ha)':'')+'. ':'')+(x.coords&&x.coords.length&&!x.alias?'Área do desenho do terreno. ':'')+(n?'Usado em '+n+(n===1?' trabalho.':' trabalhos.'):'');$('#terDlg').showModal();return}
+  if(b.dataset.te){const x=terr(b.dataset.te);if(!x)return;terEditing=x;$('#terName').value=x.name;$('#terCrop').value=x.crop||'';$('#terClient').innerHTML=clientOpts(x.client||'');$('#terArea').value=x.area??'';const n=terrUse(x.id).length;$('#terInfo').textContent=(x.alias?'No GPS do trator chama-se “'+x.alias+'”'+(x.gpsArea?' ('+nf(x.gpsArea)+' ha)':'')+'. ':'')+(x.coords&&x.coords.length&&!x.alias?'Área do desenho do terreno. ':'')+(n?'Usado em '+n+(n===1?' trabalho.':' trabalhos.'):'');terHist(x);$('#terDlg').showModal();return}
   if(b.dataset.tv){const x=terr(b.dataset.tv);if(!x)return;$('#cSearch').value=x.name;fEst='';fPag='';location.hash='campanha';window.scrollTo({top:0})}
 });
 $('#terClient').addEventListener('change',()=>{if($('#terClient').value==='__new')openClient(null,n=>{$('#terClient').innerHTML=clientOpts(n)})});
@@ -2309,6 +2321,127 @@ $('#loadSample').addEventListener('click',()=>{
 
 $('#ticks').innerHTML=Array.from({length:12},(_,i)=>{const a=i/12*2*Math.PI,r1=74,r2=i%3===0?66:70;return `<line x1="${110+r1*Math.cos(a)}" y1="${110+r1*Math.sin(a)}" x2="${110+r2*Math.cos(a)}" y2="${110+r2*Math.sin(a)}"/>`}).join('');
 setInterval(tick,1000);
+/* ---------- PDF simples (A4) sem bibliotecas: texto, linhas, retângulos e uma imagem JPEG ---------- */
+function MiniPDF(){
+  const W=595.28,H=841.89,pages=[],imgs=[];let cur=null;
+  const wa=s=>{const o=[];for(const ch of String(s)){let c=ch.charCodeAt(0);if(ch==='€')c=0x80;else if(ch==='—')c=0x97;else if(ch==='–')c=0x96;else if(ch==='’'||ch==='‘')c=0x27;else if(ch==='“'||ch==='”')c=0x22;else if(ch==='…')c=0x85;else if(ch==='•')c=0x95;else if(c>255)c=0x3f;o.push(c)}return o};
+  const str=s=>'('+wa(s).map(c=>c===40||c===41||c===92?'\\'+String.fromCharCode(c):c<32||c>126?'\\'+c.toString(8).padStart(3,'0'):String.fromCharCode(c)).join('')+')';
+  const cw=(c,b)=>c===32?278:c>=48&&c<=57?556:c===44||c===46||c===58||c===59?278:c===0x80?556:c===45?333:c===40||c===41?333:c===47?278:c===37?889:c===8364?556:c>=65&&c<=90?(b?722:667):c===105||c===108||c===106?222:c===109?833:c===119?722:c===102||c===116?278:c===114?333:c>=97&&c<=122?(b?611:556):c>=192&&c<=221?(b?722:667):c>=224?(b?611:556):556;
+  const width=(s,size,b)=>wa(s).reduce((a,c)=>a+cw(c,b),0)*size/1000;
+  const col=c=>c.map(v=>(v/255).toFixed(3)).join(' ');
+  const api={W,H,width,
+    page(){cur=[];pages.push(cur);return api},
+    text(x,y,s,o={}){const size=o.size||10,b=!!o.bold;let tx=x;if(o.align==='right')tx=x-width(s,size,b);else if(o.align==='center')tx=x-width(s,size,b)/2;
+      cur.push(`BT /${b?'F2':'F1'} ${size} Tf ${col(o.color||[0,0,0])} rg ${tx.toFixed(2)} ${(H-y).toFixed(2)} Td ${str(s)} Tj ET`);return api},
+    wrap(s,size,maxW,b){const words=String(s).split(/\s+/),lines=[];let l='';for(const w of words){const t=l?l+' '+w:w;if(width(t,size,b)>maxW&&l){lines.push(l);l=w}else l=t}if(l)lines.push(l);return lines},
+    line(x1,y1,x2,y2,o={}){cur.push(`${col(o.color||[200,200,200])} RG ${o.w||0.6} w ${x1.toFixed(2)} ${(H-y1).toFixed(2)} m ${x2.toFixed(2)} ${(H-y2).toFixed(2)} l S`);return api},
+    rect(x,y,w,h,fill){cur.push(`${col(fill)} rg ${x.toFixed(2)} ${(H-y-h).toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re f`);return api},
+    image(dataUrl,x,y,w,h,iw,ih){const b=atob(dataUrl.split(',')[1]);const bytes=Uint8Array.from(b,c=>c.charCodeAt(0));imgs.push({bytes,iw,ih});const n=imgs.length;cur.push(`q ${w.toFixed(2)} 0 0 ${h.toFixed(2)} ${x.toFixed(2)} ${(H-y-h).toFixed(2)} cm /Im${n} Do Q`);return api},
+    output(){
+      const enc=new TextEncoder(),parts=[],offs=[];let len=0;const push=x=>{const u=typeof x==='string'?Uint8Array.from(x,c=>c.charCodeAt(0)&255):x;parts.push(u);len+=u.length};
+      const objs=[];const add=body=>{objs.push(body);return objs.length};
+      const fonts=add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'),fontsB=add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+      const imgIds=imgs.map(im=>add({stream:im.bytes,dict:`<< /Type /XObject /Subtype /Image /Width ${im.iw} /Height ${im.ih} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.bytes.length} >>`}));
+      const xo=imgIds.length?'/XObject << '+imgIds.map((id,i)=>`/Im${i+1} ${id} 0 R`).join(' ')+' >>':'';
+      const pagesId=objs.length+1+pages.length*2+0;const pageIds=[];
+      pages.forEach(ops=>{const s=ops.join('\n');const cid=add({stream:Uint8Array.from(s,c=>c.charCodeAt(0)&255),dict:`<< /Length ${s.length} >>`});pageIds.push(add(`<< /Type /Page /Parent PAGES 0 R /MediaBox [0 0 ${W} ${H}] /Contents ${cid} 0 R /Resources << /Font << /F1 ${fonts} 0 R /F2 ${fontsB} 0 R >> ${xo} >> >>`))});
+      const pid=add(`<< /Type /Pages /Kids [${pageIds.map(i=>i+' 0 R').join(' ')}] /Count ${pageIds.length} >>`);const cat=add(`<< /Type /Catalog /Pages ${pid} 0 R >>`);
+      push('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+      objs.forEach((o,i)=>{offs.push(len);if(typeof o==='string'){push(`${i+1} 0 obj\n${o.replace('PAGES 0 R',pid+' 0 R')}\nendobj\n`)}else{push(`${i+1} 0 obj\n${o.dict}\nstream\n`);push(o.stream);push('\nendstream\nendobj\n')}});
+      const xref=len;push(`xref\n0 ${objs.length+1}\n0000000000 65535 f \n`+offs.map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<< /Size ${objs.length+1} /Root ${cat} 0 R >>\nstartxref\n${xref}\n%%EOF`);
+      const out=new Uint8Array(len);let p=0;for(const u of parts){out.set(u,p);p+=u.length}return out}
+  };return api;
+}
+
+/* ---------- meteorologia (Open-Meteo, grátis) ---------- */
+const WX_KEY='agro-wx',wxPend={};
+const wxCache=()=>{try{return JSON.parse(localStorage.getItem(WX_KEY)||'{}')}catch(e){return{}}};
+async function wxFetch(lat,lng){const k=lat.toFixed(2)+','+lng.toFixed(2),c=wxCache();if(c[k]&&Date.now()-c[k].t<3*3600e3)return c[k].d;if(wxPend[k])return wxPend[k];
+  wxPend[k]=fetch('https://api.open-meteo.com/v1/forecast?latitude='+lat.toFixed(3)+'&longitude='+lng.toFixed(3)+'&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max&timezone=Europe%2FLisbon&forecast_days=16')
+    .then(r=>r.json()).then(j=>{const d={},D=j.daily||{};(D.time||[]).forEach((t,i)=>d[t]={c:D.weather_code[i],tx:D.temperature_2m_max[i],tn:D.temperature_2m_min[i],p:D.precipitation_sum[i]||0,pp:D.precipitation_probability_max[i]||0,w:D.wind_speed_10m_max[i]||0});
+      const cc=wxCache();cc[k]={t:Date.now(),d};const ks=Object.keys(cc);if(ks.length>40)ks.sort((a,b)=>cc[a].t-cc[b].t).slice(0,ks.length-40).forEach(x=>delete cc[x]);try{localStorage.setItem(WX_KEY,JSON.stringify(cc))}catch(e){}return d})
+    .finally(()=>{delete wxPend[k]});return wxPend[k]}
+function homeLL(){const ts=S.terrains.filter(t=>t.lat&&t.lng);return ts.length?[ts.reduce((s,t)=>s+ +t.lat,0)/ts.length,ts.reduce((s,t)=>s+ +t.lng,0)/ts.length]:null}
+function jobLL(j){for(const t of (j.terrains||[]).map(terr).filter(Boolean)){if(t.lat&&t.lng)return[+t.lat,+t.lng];const r=ring(t);if(r.length)return[r.reduce((s,p)=>s+p[1],0)/r.length,r.reduce((s,p)=>s+p[0],0)/r.length]}return homeLL()}
+const wxIco=c=>c===0?'☀️':c<=2?'🌤':c===3?'☁️':c<=48?'🌫':c<=57?'🌦':c<=67?'🌧':c<=77?'🌨':c<=82?'🌧':c<=86?'🌨':'⛈';
+const wxBad=d=>!!d&&((d.pp>=60&&d.p>=2)||d.w>=40||d.c>=95);
+const wxTxt=d=>wxIco(d.c)+' '+Math.round(d.tn)+'–'+Math.round(d.tx)+'° · 💧'+Math.round(d.pp)+'%'+(d.p>=0.5?' '+nf(Math.round(d.p))+' mm':'')+' · 💨'+Math.round(d.w)+' km/h';
+async function wxFor(j,date){const ll=jobLL(j);if(!ll)return null;try{return (await wxFetch(ll[0],ll[1]))[date]||null}catch(e){return null}}
+async function wxDecorate(){
+  const T=iso(new Date()),L=iso(addD(new Date(),15));
+  for(const card of document.querySelectorAll('#folhas .job[data-jopen]')){const j=S.jobs.find(x=>x.id===card.dataset.jopen);if(!j||!j.date||j.date<T||j.date>L||card.querySelector('.wx'))continue;
+    const el=document.createElement('div');el.className='wx';el.hidden=true;card.appendChild(el);wxFor(j,j.date).then(d=>{if(!d)return;el.textContent=(wxBad(d)?'⚠️ ':'')+wxTxt(d);el.classList.toggle('bad',wxBad(d));el.hidden=false})}}
+async function wxDlg(j){const el=$('#jWx');if(!el)return;el.hidden=true;if(!j)return;const T=iso(new Date());
+  if(j.date&&j.date>=T&&j.date<=iso(addD(new Date(),15))){const d=await wxFor(j,j.date);if(d){el.innerHTML='<b>Tempo previsto para '+parse(j.date).getDate()+' '+MN[parse(j.date).getMonth()]+':</b> '+(wxBad(d)?'⚠️ ':'')+wxTxt(d);el.classList.toggle('bad',wxBad(d));el.hidden=false}}
+  else if(!isDone(j)){const ll=jobLL(j);if(!ll)return;try{const D=await wxFetch(ll[0],ll[1]);const ds=[0,1,2].map(i=>iso(addD(new Date(),i))).filter(x=>D[x]);el.innerHTML='<b>Próximos dias:</b> '+ds.map((x,i)=>['Hoje','Amanhã',DN[parse(x).getDay()]][i]+' '+wxIco(D[x].c)+' 💧'+Math.round(D[x].pp)+'%').join(' · ');el.classList.remove('bad');el.hidden=false}catch(e){}}}
+
+/* ---------- histórico de cada terreno ---------- */
+function terHist(x){const el=$('#terHist');if(!el)return;
+  const js=S.jobs.filter(j=>(j.terrains||[]).includes(x.id)),jids=new Set(js.map(j=>j.id));
+  const loose=S.entries.filter(e=>(e.terrains||[]).includes(x.id)&&!(e.job&&jids.has(e.job)));
+  const rows=[...js.map(j=>{const es=S.entries.filter(e=>e.job===j.id);return{d:j.date||(es[0]&&es[0].date)||'',j,es}}),...loose.map(e=>({d:e.date,e,es:[e]}))].filter(r=>r.d).sort((a,b)=>b.d.localeCompare(a.d));
+  if(!rows.length){el.innerHTML='<p class="note" style="margin:0">Ainda não há trabalhos registados neste terreno.</p>';return}
+  const by={};rows.forEach(r=>{const s=seasonOf(r.d);(by[s]=by[s]||[]).push(r)});
+  el.innerHTML='<span class="lbl" style="display:block;margin-top:10px">Histórico do terreno</span>'+Object.keys(by).sort((a,b)=>b-a).map((s,i)=>{const L=by[s];let mins=0,ha=0,far=0;
+    const li=L.map(r=>{const m=r.es.reduce((a,e)=>a+e.mins,0),h=r.es.reduce((a,e)=>a+(+e.ha||0),0);mins+=m;ha+=h;const j=r.j;const u=j&&j.service?(proj(j.service).unit||'hora'):'hora';const q=j&&u!=='hora'&&+j.qty?+j.qty:0;if(u==='fardo')far+=q;
+      const name=j?svcName(j):proj(r.e.project).name||'Horas';const gps=r.es.find(e=>e.trk&&e.trk.length>1);
+      return `<div class="hrow"><span><b>${parse(r.d).getDate()} ${MN[parse(r.d).getMonth()]}</b> · ${esc(name)}${j&&j.client&&j.client!==x.client?' · '+esc(j.client):''}<small>${[m?hm(m):'',h?nf(Math.round(h*100)/100)+' ha':'',q?nf(q)+' '+(UL[u]||u):'',j&&!isDone(j)?esc(j.estado):''].filter(Boolean).join(' · ')}</small></span>${gps?`<button type="button" class="ghost sm" data-wmap="${gps.id}">Mapa</button>`:''}</div>`}).join('');
+    return `<details class="hcamp"${i===0?' open':''}><summary>Campanha ${s}/${String(+s+1).slice(2)} · ${L.length} ${L.length===1?'trabalho':'trabalhos'}${mins?' · '+hm(mins):''}${ha?' · '+nf(Math.round(ha*100)/100)+' ha':''}${far?' · '+nf(far)+' fardos':''}</summary>${li}</details>`}).join('')}
+
+/* ---------- orçamentos em PDF ---------- */
+let orcJob=null;
+function orcOpen(j){if(!j)return;orcJob=j;const c=S.clients.find(x=>x.name===j.client)||{};const p=j.service?proj(j.service):{};const u=p.unit||'hora';
+  const ts=(j.terrains||[]).map(terr).filter(Boolean),area=ts.reduce((s,t)=>s+(+t.area||0),0)||+j.area||0;const R=j.service&&svcRates()[j.service];
+  $('#orcCli').textContent=(j.client||'Sem cliente')+' · '+svcName(j)+(ts.length?' · '+ts.map(t=>t.name).join(', '):'');
+  $('#orcArea').value=area?Math.round(area*100)/100:'';$('#orcRate').value=R?Math.round(R.rate*100)/100:'';$('#orcUnit').textContent=UL[u]||u;$('#orcUnitL').dataset.u=u;
+  $('#orcPrice').value=+j.price||+p.rate||'';$('#orcIva').value=localStorage.getItem('agro-iva')||'0';$('#orcNotes').value=j.orc&&j.orc.notes||'';
+  orcQty();$('#orcDlg').showModal()}
+function orcQty(){const u=$('#orcUnitL').dataset.u,a=+$('#orcArea').value||0,r=+$('#orcRate').value||0;let q='';
+  if(u==='hora')q=a&&r?Math.round(a/r*4)/4:(orcJob&&+orcJob.qty||'');else if(u==='ha')q=a||'';else q=orcJob&&+orcJob.qty||'';$('#orcQty').value=q;orcTot()}
+function orcCalc(){const j=orcJob,q=+$('#orcQty').value||0,pr=+$('#orcPrice').value||0,iva=+$('#orcIva').value||0;const lines=[];const u=$('#orcUnitL').dataset.u;
+  if(q&&pr)lines.push([svcName(j)+(u==='hora'?' (estimativa)':''),q,UL[u]||u,pr]);(j.items||[]).forEach(i=>{if(+i.qty&&+i.price)lines.push([i.name||'Bem',+i.qty,i.unit||'un.',+i.price])});if(+j.cons)lines.push(['Despesas / materiais',1,'',+j.cons]);
+  const sub=lines.reduce((s,l)=>s+l[1]*l[3],0),d=+j.dsc||0,dv=d?Math.min(sub,j.dscT==='%'?sub*d/100:d):0,base=sub-dv,iv=base*iva/100;return{lines,sub,dv,iva,iv,tot:base+iv}}
+function orcTot(){const c=orcCalc();$('#orcTot').textContent=eur(c.tot)+(c.iva?' (com IVA)':'')}
+['orcArea','orcRate'].forEach(id=>$('#'+id).addEventListener('input',orcQty));['orcQty','orcPrice','orcIva'].forEach(id=>$('#'+id).addEventListener('input',orcTot));
+function orcMap(j){const ts=(j.terrains||[]).map(terr).filter(Boolean).filter(t=>ring(t).length);if(!ts.length)return null;const W=600,H=420,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');g.fillStyle='#eef3ea';g.fillRect(0,0,W,H);
+  const pts=ts.flatMap(t=>ring(t)),o=pts[0],xy=pts.map(p=>gXY(p,o)),xs=xy.map(p=>p[0]),ys=xy.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),sc=Math.min((W-60)/Math.max(1,x1-x0),(H-60)/Math.max(1,y1-y0)),ox=(W-(x1-x0)*sc)/2,oy=(H-(y1-y0)*sc)/2;
+  ts.forEach(t=>{g.beginPath();ring(t).forEach((p,i)=>{const q=gXY(p,o),X=ox+(q[0]-x0)*sc,Y=oy+(y1-q[1])*sc;i?g.lineTo(X,Y):g.moveTo(X,Y)});g.closePath();g.fillStyle='rgba(62,160,90,.28)';g.fill();g.strokeStyle='#2f8a4a';g.lineWidth=4;g.stroke();
+    const b=ring(t).map(p=>gXY(p,o));const cx=ox+(b.reduce((s,p)=>s+p[0],0)/b.length-x0)*sc,cy=oy+(y1-b.reduce((s,p)=>s+p[1],0)/b.length)*sc;g.fillStyle='#1d3b26';g.font='bold 22px sans-serif';g.textAlign='center';g.fillText(t.name,cx,cy)});
+  return{url:cv.toDataURL('image/jpeg',.85),w:W,h:H}}
+async function orcPdf(){
+  const j=orcJob,c=orcCalc();if(!c.lines.length)return toast('Falta a quantidade ou o preço.');
+  const y0=new Date().getFullYear();S.orcSeq=S.orcSeq||{};S.orcSeq[y0]=(S.orcSeq[y0]||0)+1;const n='ORC-'+y0+'-'+String(S.orcSeq[y0]).padStart(3,'0');
+  try{localStorage.setItem('agro-iva',$('#orcIva').value)}catch(e){}
+  const cl=S.clients.find(x=>x.name===j.client)||{},me=S.clients.find(x=>x.own)||{},ts=(j.terrains||[]).map(terr).filter(Boolean),area=+$('#orcArea').value||0,rate=+$('#orcRate').value||0;
+  const p=MiniPDF().page(),M=40,R=p.W-40,f2=v=>v.toLocaleString('pt-PT',{minimumFractionDigits:2,maximumFractionDigits:2});
+  p.rect(0,0,p.W,96,[22,22,22]).rect(0,96,p.W,4,[122,31,43]);p.text(M,48,'Agro-Pingas',{size:26,bold:true,color:[255,255,255]}).text(M,72,'Serviços agrícolas'+(me.tel?' · '+me.tel:'')+(me.nif?' · NIF '+me.nif:''),{size:10,color:[210,205,205]});
+  p.text(R,46,'ORÇAMENTO',{size:18,bold:true,color:[255,255,255],align:'right'}).text(R,68,'Nº '+n,{size:10,color:[210,205,205],align:'right'});
+  const today=new Date(),val=addD(today,30),dd=d=>d.getDate()+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear();
+  let y=132;p.text(M,y,'Cliente',{size:9,color:[120,120,120]}).text(330,y,'Data',{size:9,color:[120,120,120]}).text(450,y,'Válido até',{size:9,color:[120,120,120]});y+=16;
+  p.text(M,y,j.client||'—',{size:12,bold:true}).text(330,y,dd(today),{size:11}).text(450,y,dd(val),{size:11});y+=15;
+  [cl.nif?'NIF '+cl.nif:'',cl.addr||'',cl.tel?'Tel. '+cl.tel:''].filter(Boolean).forEach(l=>{p.text(M,y,l,{size:10,color:[70,70,70]});y+=13});
+  y+=12;p.text(M,y,'Trabalho',{size:9,color:[120,120,120]});y+=16;p.text(M,y,svcName(j),{size:12,bold:true});y+=15;
+  if(ts.length){p.text(M,y,'Terreno: '+ts.map(t=>t.name).join(', '),{size:10});y+=13}if(j.local&&!ts.length){p.text(M,y,'Local: '+j.local,{size:10});y+=13}if(area){p.text(M,y,'Área: '+f2(area).replace(/,00$/,'')+' ha',{size:10});y+=13}
+  const mp=orcMap(j);if(mp){const iw=200,ih=140;p.image(mp.url,R-iw,y-60>200?y-60:200,iw,ih,mp.w,mp.h);y=Math.max(y,(y-60>200?y-60:200)+ih)}
+  y+=24;p.rect(M,y-14,R-M,20,[242,238,232]);p.text(M+6,y,'Descrição',{size:10,bold:true}).text(330,y,'Qtd.',{size:10,bold:true,align:'right'}).text(430,y,'Preço',{size:10,bold:true,align:'right'}).text(R-6,y,'Total',{size:10,bold:true,align:'right'});y+=22;
+  c.lines.forEach(l=>{const d=p.wrap(l[0],10,240);d.forEach((s,i)=>p.text(M+6,y+i*13,s,{size:10}));p.text(330,y,f2(l[1]).replace(/,00$/,'')+(l[2]?' '+l[2]:''),{size:10,align:'right'}).text(430,y,f2(l[3])+' €',{size:10,align:'right'}).text(R-6,y,f2(l[1]*l[3])+' €',{size:10,align:'right'});y+=13*d.length+8;p.line(M,y-12,R,y-12)});
+  y+=6;const tl=(a,b,bold)=>{p.text(430,y,a,{size:bold?12:10,bold,align:'right'}).text(R-6,y,b,{size:bold?12:10,bold,align:'right'});y+=bold?20:15};
+  tl('Subtotal',f2(c.sub)+' €');if(c.dv)tl('Desconto','− '+f2(c.dv)+' €');if(c.iva)tl('IVA '+c.iva+'%',f2(c.iv)+' €');p.rect(300,y-12,R-300,24,[122,31,43]);p.text(430,y+4,'TOTAL',{size:12,bold:true,color:[255,255,255],align:'right'}).text(R-6,y+4,f2(c.tot)+' €',{size:13,bold:true,color:[255,255,255],align:'right'});y+=34;
+  const notes=[];if($('#orcUnitL').dataset.u==='hora'&&area&&rate)notes.push('Tempo estimado: cerca de '+hm(Math.round(+$('#orcQty').value*60))+', com base no rendimento médio de '+f2(rate).replace(/0$/,'')+' ha/h. O valor final é calculado pelas horas efetivamente trabalhadas.');
+  if(!c.iva)notes.push('Valores sem IVA.');if($('#orcNotes').value.trim())notes.push($('#orcNotes').value.trim());notes.push('Este documento é um orçamento e não serve de fatura.');
+  notes.forEach(t=>p.wrap(t,9,R-M).forEach(s=>{p.text(M,y,s,{size:9,color:[90,90,90]});y+=12}));
+  p.line(M,p.H-50,R,p.H-50).text(p.W/2,p.H-34,'Agro-Pingas · serviços agrícolas',{size:8,color:[140,140,140],align:'center'});
+  j.orc={n,date:iso(today),total:Math.round(c.tot*100)/100,qty:+$('#orcQty').value||0,price:+$('#orcPrice').value||0,iva:c.iva,notes:$('#orcNotes').value.trim()};commit();
+  const blob=new Blob([p.output()],{type:'application/pdf'}),name='Orçamento '+n+' '+(j.client||'')+'.pdf';
+  try{const f=new File([blob],name,{type:'application/pdf'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});$('#orcDlg').close();return}}catch(e){if(e&&e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},3000);toast('Orçamento '+n+' guardado.');$('#orcDlg').close();
+}
+$('#orcGo').addEventListener('click',orcPdf);$('#orcCancel').addEventListener('click',()=>$('#orcDlg').close());
+$('#jOrc').addEventListener('click',()=>{if(!jEditing)return toast('Guarda primeiro a folha de obra.');orcOpen(jEditing)});
+{const _r=render;render=function(){_r.apply(this,arguments);try{wxDecorate()}catch(e){}}}
+{let wt;const fo=$('#folhas');if(fo)new MutationObserver(()=>{clearTimeout(wt);wt=setTimeout(wxDecorate,150)}).observe(fo,{childList:true})}
+
+
 /* ---------- notificações no telemóvel ---------- */
 const NF_URL=()=>CFG().url+'/functions/v1/agro-notify';
 const nfIOS=/iPhone|iPad|iPod/.test(navigator.userAgent),nfStand=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
@@ -2441,7 +2574,7 @@ async function shareSummary(j,es){
 }
 $('#jMap').addEventListener('click',()=>{const j=jEditing;if(!j)return;wmEntries(svcName(j)+' · '+(j.client||''),S.entries.filter(e=>e.job===j.id),j)});
 $('#jShare').addEventListener('click',()=>{const j=jEditing;if(!j)return;shareSummary(j)});
-function jExtra(j){const es=j?S.entries.filter(e=>e.job===j.id):[];$('#jMap').hidden=!es.some(e=>e.trk&&e.trk.length>1);$('#jShare').hidden=!j;const t=jobEta(j);$('#jEta').textContent=t;$('#jEta').hidden=!t}
+function jExtra(j){wxDlg(j);const es=j?S.entries.filter(e=>e.job===j.id):[];$('#jMap').hidden=!es.some(e=>e.trk&&e.trk.length>1);$('#jShare').hidden=!j;const t=jobEta(j);$('#jEta').textContent=t;$('#jEta').hidden=!t}
 
 /* ---------- cópias automáticas diárias (ficam as 3 mais recentes) ---------- */
 let abkBusy=false;

@@ -48,23 +48,41 @@ const C = (s: S) => {
 };
 
 // ---------- conteúdo das notificações ----------
+// meteorologia (Open-Meteo) para o sítio do trabalho
+const wxIco = (c: number) => c === 0 ? "☀️" : c <= 2 ? "🌤" : c === 3 ? "☁️" : c <= 48 ? "🌫" : c <= 57 ? "🌦" : c <= 67 ? "🌧" : c <= 77 ? "🌨" : c <= 82 ? "🌧" : c <= 86 ? "🌨" : "⛈";
+const wxMem: Record<string, any> = {};
+async function wxDay(s: S, j: S, date: string) {
+  let ll: number[] | null = null;
+  for (const id of j.terrains || []) { const t = s.terrains.find((x: S) => x.id === id); if (t?.lat && t?.lng) { ll = [+t.lat, +t.lng]; break; } const r = t?.coords || []; if (r.length) { ll = [r.reduce((a: number, p: number[]) => a + p[1], 0) / r.length, r.reduce((a: number, p: number[]) => a + p[0], 0) / r.length]; break; } }
+  if (!ll) { const ts = s.terrains.filter((t: S) => t.lat && t.lng); if (ts.length) ll = [ts.reduce((a: number, t: S) => a + +t.lat, 0) / ts.length, ts.reduce((a: number, t: S) => a + +t.lng, 0) / ts.length]; }
+  if (!ll) return "";
+  const k = ll[0].toFixed(2) + "," + ll[1].toFixed(2);
+  try {
+    if (!wxMem[k]) { const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${ll[0].toFixed(3)}&longitude=${ll[1].toFixed(3)}&daily=weather_code,precipitation_sum,precipitation_probability_max,wind_speed_10m_max&timezone=Europe%2FLisbon&forecast_days=3`, { signal: AbortSignal.timeout(8000) }); wxMem[k] = (await r.json()).daily; }
+    const D = wxMem[k], i = (D?.time || []).indexOf(date); if (i < 0) return "";
+    const pp = D.precipitation_probability_max[i] || 0, w = D.wind_speed_10m_max[i] || 0, mm = D.precipitation_sum[i] || 0;
+    const bad = (pp >= 60 && mm >= 2) || w >= 40 || D.weather_code[i] >= 95;
+    return ` ${bad ? "⚠️" : ""}${wxIco(D.weather_code[i])}${pp >= 30 ? " " + Math.round(pp) + "%" : ""}${w >= 30 ? " 💨" + Math.round(w) : ""}`;
+  } catch (_) { return ""; }
+}
 const tsName = (c: S, j: S) => (j.terrains || []).map(c.terr).filter(Boolean).map((x: S) => x.name)[0];
-function morning(s: S) { // 8h: trabalhos marcados para hoje
+async function morning(s: S) { // 8h: trabalhos marcados para hoje
   const c = C(s), t = lis().date;
   const open = s.jobs.filter((j: S) => !c.isDone(j)), today = open.filter((j: S) => j.date === t), late = open.filter((j: S) => j.date && j.date < t);
   if (!today.length && !late.length) return null;
   const line = (j: S) => `${c.svcName(j)} — ${j.client || "?"}${tsName(c, j) ? " (" + tsName(c, j) + ")" : ""}`;
-  const body = [today.length ? today.slice(0, 4).map(line).join(" · ") + (today.length > 4 ? ` (+${today.length - 4})` : "") : "Nada marcado para hoje", late.length ? `⚠️ ${late.length} ${late.length === 1 ? "atrasada" : "atrasadas"}: ${late.slice(0, 2).map(line).join(" · ")}` : ""].filter(Boolean).join("\n");
+  const wx: Record<string, string> = {}; for (const j of today.slice(0, 4)) wx[j.id] = await wxDay(s, j, t);
+  const body = [today.length ? today.slice(0, 4).map((j: S) => line(j) + (wx[j.id] || "")).join(" · ") + (today.length > 4 ? ` (+${today.length - 4})` : "") : "Nada marcado para hoje", late.length ? `⚠️ ${late.length} ${late.length === 1 ? "atrasada" : "atrasadas"}: ${late.slice(0, 2).map(line).join(" · ")}` : ""].filter(Boolean).join("\n");
   return { title: today.length ? `Bom dia! Hoje: ${today.length} ${today.length === 1 ? "trabalho" : "trabalhos"} 🚜` : "Bom dia! ☀️", body, tag: "manha" };
 }
-function evening(s: S) { // 21h: resumo do dia + o que há amanhã
+async function evening(s: S) { // 21h: resumo do dia + o que há amanhã
   const c = C(s), t = lis().date, tm = addDays(t, 1);
   const es = s.entries.filter((e: S) => e.date === t), mins = es.reduce((a: number, e: S) => a + e.mins, 0);
   const v = es.reduce((a: number, e: S) => a + c.val(e), 0), ha = es.reduce((a: number, e: S) => a + (+e.ha || 0), 0);
   const by: S = {}; es.forEach((e: S) => { const n = c.proj(e.project).name || "Sem serviço"; by[n] = (by[n] || 0) + e.mins; });
   const done = s.jobs.filter((j: S) => c.isDone(j) && j.date === t).length;
   const tmj = s.jobs.filter((j: S) => !c.isDone(j) && j.date === tm);
-  const parts = [mins ? `Hoje: ${hm(mins)}${Object.keys(by).length > 1 ? " (" + Object.entries(by).sort((a: any, b: any) => b[1] - a[1]).map(([n, m]) => n + " " + hm(m as number)).join(", ") + ")" : " · " + Object.keys(by)[0]}${ha ? " · " + ha.toLocaleString("pt-PT", { maximumFractionDigits: 2 }) + " ha" : ""}${v ? " · " + eur(v) : ""}` : "Hoje não registaste horas.", done ? `${done} ${done === 1 ? "trabalho concluído" : "trabalhos concluídos"}` : "", tmj.length ? `Amanhã: ${tmj.slice(0, 3).map((j: S) => c.svcName(j) + " — " + (j.client || "?")).join(" · ")}${tmj.length > 3 ? ` (+${tmj.length - 3})` : ""}` : "Amanhã: nada marcado"].filter(Boolean);
+  const parts = [mins ? `Hoje: ${hm(mins)}${Object.keys(by).length > 1 ? " (" + Object.entries(by).sort((a: any, b: any) => b[1] - a[1]).map(([n, m]) => n + " " + hm(m as number)).join(", ") + ")" : " · " + Object.keys(by)[0]}${ha ? " · " + ha.toLocaleString("pt-PT", { maximumFractionDigits: 2 }) + " ha" : ""}${v ? " · " + eur(v) : ""}` : "Hoje não registaste horas.", done ? `${done} ${done === 1 ? "trabalho concluído" : "trabalhos concluídos"}` : "", tmj.length ? `Amanhã: ${(await Promise.all(tmj.slice(0, 3).map(async (j: S) => c.svcName(j) + " — " + (j.client || "?") + await wxDay(s, j, tm)))).join(" · ")}${tmj.length > 3 ? ` (+${tmj.length - 3})` : ""}` : "Amanhã: nada marcado"].filter(Boolean);
   return { title: "Resumo do dia 🌙", body: parts.join("\n"), tag: "noite" };
 }
 
@@ -87,8 +105,8 @@ async function tick() {
     const P = row.data as S, pr = P.prefs || {}; if (!(P.subs || []).length) continue;
     try {
       const { S: s } = await load(row.user_id); let ch = false;
-      if (pr.manha !== false && L.h >= 8 && L.h < 12 && P.morning !== L.date) { const m = morning(s); if (m) n += await pushAll(row.user_id, P, m); P.morning = L.date; ch = true; }
-      if (pr.amanha !== false && L.h >= 21 && P.eve !== L.date) { n += await pushAll(row.user_id, P, evening(s)); P.eve = L.date; ch = true; }
+      if (pr.manha !== false && L.h >= 8 && L.h < 12 && P.morning !== L.date) { const m = await morning(s); if (m) n += await pushAll(row.user_id, P, m); P.morning = L.date; ch = true; }
+      if (pr.amanha !== false && L.h >= 21 && P.eve !== L.date) { n += await pushAll(row.user_id, P, await evening(s)); P.eve = L.date; ch = true; }
       const r = s.running;
       if (pr.relogio !== false && r && Date.now() - r.t0 > 10 * 3600e3 && P.warnRun !== r.t0) { n += await pushAll(row.user_id, P, { title: "O relógio ainda está a contar ⏱", body: `Já vai em ${hm((Date.now() - r.t0) / 60000)}. Esqueceste-te de o parar?`, tag: "relogio" }); P.warnRun = r.t0; ch = true; }
       if (ch) await putDoc(row.user_id, "push", P);
