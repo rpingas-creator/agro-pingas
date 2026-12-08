@@ -1,4 +1,4 @@
-// Agro-Pingas · assistente no Telegram
+// Agro-Pingas · assistente no Telegram (v1)
 // Recebe as mensagens do bot (webhook), responde a perguntas, inicia/para o relógio,
 // manda o resumo da manhã e avisos (chamado de hora a hora pelo cron e pela app).
 import { createClient } from "npm:@supabase/supabase-js@2";
