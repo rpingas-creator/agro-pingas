@@ -784,6 +784,7 @@ header.top{padding-top:env(safe-area-inset-top)}
         <label hidden><input type="checkbox" id="bkAuto"></label>
         <div class="rowb" style="margin-top:12px"><button type="button" class="sm" id="bkNow">Descarregar cópia</button><button type="button" class="ghost sm" id="bkRestore">Restaurar cópia…</button><input type="file" id="bkFile" accept=".json,application/json" hidden></div>
         <p class="note" style="margin:10px 0 0">Os dados já ficam guardados no Supabase. A cópia é um ficheiro .json extra que podes guardar onde quiseres (Ficheiros, Google Drive…). “Restaurar cópia” também serve para trazer os dados da app antiga.</p><div id="bkAutoList"></div>
+        <h3 style="margin:18px 0 6px">Assistente no Telegram</h3><p class="note" id="tgTxt" style="margin:0 0 8px"></p><div class="rowb" style="gap:8px;flex-wrap:wrap"><button type="button" class="primary" id="tgLink" hidden>Ligar ao Telegram</button><button type="button" class="sm" id="tgTest" hidden>Enviar teste</button><button type="button" class="ghost sm" id="tgOff" hidden>Desligar</button></div>
       </div>
       <p class="note" id="sampleNote" hidden>Ainda sem horas registadas. <button type="button" class="ghost" id="loadSample" style="padding:0;min-height:auto;text-decoration:underline;display:inline">Experimentar com horas de exemplo</button></p>
     </aside>
@@ -1005,7 +1006,7 @@ const persist=()=>{clearTimeout(st);st=setTimeout(flush,500)};
 async function flush(){
   if(!booted)return;if(saving){dirty=true;return}saving=true;
   S.updatedAt=Date.now();lsSet(S);
-  if(cloud&&cloudReady){try{await cloudSave();setSync('Guardado na tua conta')}catch(e){setSync('Sem ligação — guardado neste telemóvel ('+((e&&e.code)||'erro')+')');scheduleRetry()}}
+  if(cloud&&cloudReady){try{if(await extCheck(true)){S.updatedAt=Date.now();lsSet(S)}await cloudSave();cloudStamp=S.updatedAt;setSync('Guardado na tua conta')}catch(e){setSync('Sem ligação — guardado neste telemóvel ('+((e&&e.code)||'erro')+')');scheduleRetry()}}
   else setSync('Guardado neste telemóvel · a tentar ligar à conta');
   saving=false;if(dirty){dirty=false;flush()}
 }
@@ -2307,6 +2308,45 @@ $('#loadSample').addEventListener('click',()=>{
 
 $('#ticks').innerHTML=Array.from({length:12},(_,i)=>{const a=i/12*2*Math.PI,r1=74,r2=i%3===0?66:70;return `<line x1="${110+r1*Math.cos(a)}" y1="${110+r1*Math.sin(a)}" x2="${110+r2*Math.cos(a)}" y2="${110+r2*Math.sin(a)}"/>`}).join('');
 setInterval(tick,1000);
+/* ---------- assistente no Telegram (lado da app) ---------- */
+const BOT_URL=()=>CFG().url+'/functions/v1/agro-bot';
+async function tgToken(){try{const c=await sbClient();const {data}=await c.auth.getSession();return data&&data.session}catch(e){return null}}
+async function tgState(){const el=$('#tgTxt');if(!el)return;const ses=await tgToken();if(!ses){el.textContent='Entra na tua conta para ligares o assistente.';$('#tgLink').hidden=true;$('#tgTest').hidden=true;$('#tgOff').hidden=true;return}
+  try{const c=await sbClient();const {data}=await c.from('agro_docs').select('data').eq('user_id',ses.user.id).eq('key','tg').maybeSingle();const on=!!(data&&data.data&&data.data.chat);
+    el.innerHTML=on?'✅ Ligado ao Telegram'+(data.data.nome?' ('+esc(data.data.nome)+')':'')+'. Recebes o resumo todas as manhãs às 8h e os avisos do trabalho.':'Fala com a Agro-Pingas no Telegram: pergunta as tuas horas, quem te deve, começa e pára o relógio, e recebe o resumo da manhã e avisos.';
+    $('#tgLink').hidden=on;$('#tgTest').hidden=!on;$('#tgOff').hidden=!on;window.__tgOn=on}catch(e){el.textContent='Não consegui ver o estado do assistente.'}}
+$('#tgLink').addEventListener('click',async()=>{const ses=await tgToken();if(!ses)return toast('Entra primeiro na tua conta.');
+  let bot=null;try{const r=await fetch(BOT_URL()+'?info',{headers:{apikey:CFG().key,Authorization:'Bearer '+CFG().key}});bot=(await r.json()).bot}catch(e){}
+  if(!bot)return toast('O assistente ainda não está instalado no Supabase.');
+  location.href='https://t.me/'+bot+'?start='+ses.user.id;setTimeout(tgState,8000)});
+$('#tgTest').addEventListener('click',async()=>{const ok=await tgSend({test:true});toast(ok?'Mensagem de teste enviada para o Telegram.':'Não consegui enviar o teste.')});
+$('#tgOff').addEventListener('click',async()=>{if(!confirm('Desligar o assistente do Telegram?'))return;const ses=await tgToken();try{const c=await sbClient();await c.from('agro_docs').delete().eq('user_id',ses.user.id).eq('key','tg')}catch(e){}tgState()});
+async function tgSend(body){const ses=await tgToken();if(!ses)return false;try{const r=await fetch(BOT_URL()+'?notify',{method:'POST',headers:{'content-type':'application/json',apikey:CFG().key,Authorization:'Bearer '+ses.access_token},body:JSON.stringify(body)});const j=await r.json();return !!j.ok}catch(e){return false}}
+// avisos do trabalho em curso
+function tgWatch(){const r=S.running;if(!r||!window.__tgOn)return;r.nt=r.nt||{};let ch=false;
+  if(GT.st&&r.gps&&gMode(r.project)==='area'){const tg=gTarget(r),ha=GT.st.ha||0;
+    if(tg&&ha/tg>=.9&&ha/tg<1&&!r.nt.p90){r.nt.p90=1;ch=true;const tx=$('#gpsBox .geta b');tgSend({text:'🌾 Falta pouco: '+Math.round(ha/tg*100)+'% feito ('+nf(Math.round(ha*100)/100)+' de '+nf(Math.round(tg*100)/100)+' ha)'+(tx?'. Fim previsto às '+tx.textContent+'.':'.')})}
+    if(tg&&ha/tg>=1&&!r.nt.p100){r.nt.p100=1;ch=true;tgSend({text:'✅ Terreno feito: '+nf(Math.round(ha*100)/100)+' ha em '+hm((Date.now()-r.t0)/60000)+'. Não te esqueças de parar o relógio.',ask:'stop'})}}
+  if(r.gps&&r.trk&&r.trk.length>1){const last=r.trk[r.trk.length-1][2]||0;if(last&&Date.now()-last>30*60000&&r.nt.idle!==last){r.nt.idle=last;ch=true;tgSend({text:'⏸ O trator está parado há 30 minutos e o relógio continua a contar. Queres parar?',ask:'stop'})}}
+  if(ch)persist()}
+setInterval(tgWatch,20000);
+// mudanças feitas pelo Telegram (ou noutro aparelho): junta-as antes de guardar e verifica de 15 em 15 s
+var cloudStamp=0,extBusy=false;
+async function extCheck(quiet){
+  if(extBusy||!cloud||!cloudReady||!booted)return false;extBusy=true;
+  try{const ses=await tgToken();if(!ses)return false;const c=await sbClient();
+    const {data}=await c.from('agro_docs').select('u:data->updatedAt').eq('user_id',ses.user.id).eq('key','timesheet').maybeSingle();
+    const u=data?+data.u||0:0;if(!u||u<=cloudStamp)return false;
+    const r=await cloudLoad(cloud);if(!r||!valid(r.d))return false;
+    const cd=Object.assign(DEF(),r.d),hadRun=!!S.running;S=mergeLocal(cd,S);S.running=cd.running||null;S.cloudSeen=true;
+    lastSaved=Object.assign({},r.seen);lastSaved.__main=null;cloudStamp=u;migrate();render();lsSet(S);
+    if(!quiet&&hadRun!==!!S.running)toast(S.running?'Relógio iniciado pelo Telegram.':'Relógio parado pelo Telegram.');
+    return true}catch(e){return false}finally{extBusy=false}}
+setInterval(()=>{if(!document.hidden&&!saving)extCheck()},15000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)extCheck()});
+setTimeout(tgState,3000);
+
+
 /* ---------- mapa do trabalho (ao vivo, registo, folha) ---------- */
 let WM=null,wmG=null,wmSrc=null,wmT=null,wmFit=false;
 function wmSegs(trk,timed){const out=[];let cur=[];for(let i=0;i<trk.length;i++){const p=trk[i];if(i){const a=trk[i-1],d=gD(a,p);let br=timed&&d>80;if(timed&&p[2]&&a[2]){const dt=(p[2]-a[2])/1000;if(dt<=0||dt>90)br=true}if(br){if(cur.length>1)out.push(cur);cur=[]}}cur.push([p[1],p[0]])}if(cur.length>1)out.push(cur);return out}
@@ -2605,7 +2645,7 @@ async function sync(first){
       if(loc&&loc.cloudSeen&&(loc.updatedAt||0)>(cd.updatedAt||0)){lastSaved=r.v2?Object.assign({},r.seen):{}}
       else{S=loc&&!loc.cloudSeen?mergeLocal(cd,loc):cd;lastSaved=r.v2?Object.assign({},r.seen):{};lastSaved.__main=null}
     }else lastSaved={};
-    S.cloudSeen=true;retryN=0;cloudReady=true;
+    cloudStamp=Math.max(cloudStamp,(r&&r.d&&+r.d.updatedAt)||0);S.cloudSeen=true;retryN=0;cloudReady=true;
     if(!fin)finishBoot();else{migrate();if(importSeed())toast('Campanha 2026 importada do teu Excel.');importTerrSeed();importGpsSeed();dedupeTerr();importSeed25();render()}
     setSync('Sincronizado com a tua conta');persist();
   }catch(e){
