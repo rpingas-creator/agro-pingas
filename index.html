@@ -300,6 +300,7 @@ header.top{padding-top:env(safe-area-inset-top)}
 .nfo{display:flex;gap:10px;align-items:center;font-size:15px;color:var(--ink)}.nfo input{width:20px;height:20px;flex:none}#nfOpts[hidden]{display:none!important}
 .job .wx{margin-top:6px;font-size:13px;color:var(--mute)}.job .wx.bad,.wxl.bad{color:#b3261e;font-weight:700}.hrow{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}.hrow span{flex:1}.hrow small{display:block;color:var(--mute)}.hcamp{margin-top:6px}.hcamp summary{font-weight:800;cursor:pointer;padding:6px 0}
 #satDlg{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:#000}#satDlg::backdrop{background:#000}.srow2{display:grid;grid-template-columns:1fr auto auto;grid-template-rows:auto auto;gap:2px 10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}.srow2>span:first-child{grid-row:1/3}.srow2 small{display:block;color:var(--mute)}.srow2 .nd{color:#fff;font-weight:800;border-radius:999px;padding:3px 10px;font-size:14px;text-align:center}.srow2 .nd2{grid-column:2;grid-row:2;font-size:11.5px;text-align:center}.srow2 button{grid-column:3;grid-row:1/3}.ndleg{display:flex;align-items:center;gap:4px;font-size:11px;color:#ddd}.ndleg i{width:16px;height:8px;border-radius:2px;display:inline-block}
+.frow{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}.frow span{flex:1;min-width:0}.frow small{display:block;color:var(--mute);font-size:12px}.frow b{display:block;word-break:break-word}.frow em{display:block;color:#b3261e;font-style:normal;font-size:12.5px}
 </style>
 </head>
 <body>
@@ -868,7 +869,7 @@ header.top{padding-top:env(safe-area-inset-top)}
     <button type="button" class="ghost" id="jUseH" hidden style="justify-self:start;color:var(--g)"></button>
     <p class="note" id="jEta" hidden style="margin:0;font-weight:700"></p>
     <p class="note wxl" id="jWx" hidden style="margin:0"></p>
-    <div class="rowb" style="gap:8px;flex-wrap:wrap"><button type="button" class="sm" id="jMap" hidden>🗺 Ver mapa do trabalho</button><button type="button" class="sm" id="jShare" hidden>Enviar resumo ao cliente</button><button type="button" class="sm" id="jOrc">📄 Orçamento</button></div>
+    <div class="rowb" style="gap:8px;flex-wrap:wrap"><button type="button" class="sm" id="jMap" hidden>🗺 Ver mapa do trabalho</button><button type="button" class="sm" id="jShare" hidden>Enviar resumo ao cliente</button><button type="button" class="sm" id="jOrc">📄 Orçamento</button><button type="button" class="sm" id="jFat">🧾 Fatura (ATGO)</button></div>
     <div class="g3 wrap">
       <label>Estado<select id="jEst"><option>Por começar</option><option>Em curso</option><option>Concluído</option></select></label>
       <label>Pagamento<select id="jPag"><option value="0">Por pagar</option><option value="1">Pago</option></select></label>
@@ -901,6 +902,13 @@ header.top{padding-top:env(safe-area-inset-top)}
 <dialog id="satDlg"><div class="mapwrap"><div id="satMap" style="position:absolute;inset:0"></div>
   <div class="maptop"><b id="satTitle">Satélite</b><span id="satInfo"></span><div class="ndleg"><i style="background:#d73027"></i>fraco<i style="background:#fee08b"></i><i style="background:#a6d96a"></i><i style="background:#1a9850"></i>vigoroso</div></div>
   <div class="mapbar" style="flex-direction:column;align-items:stretch"><div id="satChart"></div><div class="rowb"><small style="color:#cfc7c7;flex:1">Toca num ponto do gráfico para ver essa data.</small><button type="button" class="primary" id="satClose">Fechar</button></div></div>
+</div></dialog>
+<dialog id="fatDlg"><div style="padding:18px;display:grid;gap:8px">
+  <h3 style="margin:0">🧾 Fatura no ATGO</h3><p class="note" style="margin:0">Abre o ATGO, cria a fatura e copia daqui cada campo. A taxa de IVA certa para cada serviço, confirma-a com o teu contabilista.</p>
+  <label>IVA<select id="fatIva"><option value="0">Isento</option><option value="6">6%</option><option value="13">13%</option><option value="23">23%</option></select></label>
+  <div id="fatRows"></div>
+  <label>Nº da fatura emitida no ATGO<input id="fatN" autocomplete="off" placeholder="Ex.: FR ATSIRE01FR/15"></label>
+  <div class="rowb" style="gap:8px"><button type="button" class="ghost" id="fatClose">Fechar</button><span class="sp"></span><button type="button" class="primary" id="fatSave">Guardar como faturado</button></div>
 </div></dialog>
 <dialog id="terDlg">
   <form id="terForm" method="dialog">
@@ -1768,7 +1776,7 @@ function jobCard(j,folha){
   const meta=[j.local&&esc(j.local),j.area&&nf(j.area)+' ha',j.date&&parse(j.date).getDate()+' '+MN[parse(j.date).getMonth()]+(folha&&+j.date.slice(0,4)!==new Date().getFullYear()?' '+j.date.slice(0,4):'')].filter(Boolean).join(' · ');
   const terrs=(j.terrains||[]).map(terr).filter(Boolean);
   const it=(j.items||[]).length?'Bens: '+itemsTxt(j)+(itemsVal(j)?' ('+(own(j.client)?'despesa ':'')+eur(itemsVal(j))+')':''):'';
-  const ex=[terrs.length?'Terreno: '+terrs.map(x=>esc(x.name)).join(', '):'',it,m?'⏱ '+hm(m):'',folha?jobEta(j):'',j.notes?esc(j.notes):''].filter(Boolean).join(' · ');
+  const ex=[terrs.length?'Terreno: '+terrs.map(x=>esc(x.name)).join(', '):'',it,m?'⏱ '+hm(m):'',folha?jobEta(j):'',j.fatura?'🧾 '+esc(j.fatura.n):'',j.notes?esc(j.notes):''].filter(Boolean).join(' · ');
   const qt=qtyTxt(j);
   const pagB=own(j.client)?'<span class="badge b-pc" style="display:inline-flex;align-items:center">Próprio</span>':`<button type="button" class="badge ${j.pago||(recv(j)>0&&recv(j)>=jobVal(j)-0.005)?'b-pg':recv(j)>0?'b-ec':'b-pp'}" data-pag="${j.id}">${j.pago?'Pago':recv(j)>0?(recv(j)>=jobVal(j)-0.005?'Recebido até agora':'Falta '+eur(jobVal(j)-recv(j))):'Por pagar'}</button>`;
   const v=jobVal(j);
@@ -2328,6 +2336,24 @@ $('#loadSample').addEventListener('click',()=>{
 
 $('#ticks').innerHTML=Array.from({length:12},(_,i)=>{const a=i/12*2*Math.PI,r1=74,r2=i%3===0?66:70;return `<line x1="${110+r1*Math.cos(a)}" y1="${110+r1*Math.sin(a)}" x2="${110+r2*Math.cos(a)}" y2="${110+r2*Math.sin(a)}"/>`}).join('');
 setInterval(tick,1000);
+/* ---------- fatura no ATGO: a app prepara os dados para copiar ---------- */
+let fatJob=null;
+function fatOpen(j){if(!j)return;fatJob=j;const c=S.clients.find(x=>x.name===j.client)||{};
+  const ts=(j.terrains||[]).map(terr).filter(Boolean),es=S.entries.filter(e=>e.job===j.id),ha=es.reduce((s,e)=>s+(+e.ha||0),0)||ts.reduce((s,t)=>s+(+t.area||0),0);
+  const ds=[...new Set(es.map(e=>e.date).concat(j.date?[j.date]:[]))].sort(),fd=d=>parse(d).getDate()+'/'+String(parse(d).getMonth()+1).padStart(2,'0')+'/'+d.slice(0,4);
+  const desc=svcName(j)+(ts.length?' — '+ts.map(t=>t.name).join(', '):(j.local?' — '+j.local:''))+(ha?' ('+nf(Math.round(ha*100)/100)+' ha)':'')+(ds.length?' — '+(ds.length>1?fd(ds[0])+' a '+fd(ds[ds.length-1]):fd(ds[0])):'');
+  $('#fatIva').value=localStorage.getItem('agro-fat-iva')||localStorage.getItem('agro-iva')||'23';
+  fatJob._d={nif:c.nif||'',nome:j.client||'',morada:c.addr||'',desc};$('#fatN').value=j.fatura&&j.fatura.n||'';fatFill();$('#fatDlg').showModal()}
+function fatFill(){const j=fatJob,d=j._d,iva=+$('#fatIva').value||0,base=jobVal(j),f2=v=>v.toLocaleString('pt-PT',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const rows=[['NIF do cliente',d.nif,d.nif?'':'⚠️ Falta o NIF: acrescenta-o no cliente (Definições → Clientes).'],['Nome',d.nome],d.morada?['Morada',d.morada]:null,['Descrição',d.desc],['Quantidade','1'],['Preço unitário (sem IVA)',f2(base)],['Taxa de IVA',iva?iva+'%':'Isento'],['Total'+(iva?' com IVA':''),f2(base*(1+iva/100))+' €',null,true]].filter(Boolean);
+  $('#fatRows').innerHTML=rows.map(([l,v,w,nc])=>`<div class="frow"><span><small>${l}</small><b>${esc(v||'—')}</b>${w?`<em>${w}</em>`:''}</span>${!nc&&v?`<button type="button" class="ghost sm" data-fcp="${esc(v)}">Copiar</button>`:''}</div>`).join('')}
+$('#fatIva').addEventListener('change',()=>{try{localStorage.setItem('agro-fat-iva',$('#fatIva').value)}catch(e){}fatFill()});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-fcp]');if(!b)return;try{await navigator.clipboard.writeText(b.dataset.fcp);b.textContent='Copiado ✓';setTimeout(()=>b.textContent='Copiar',1500)}catch(err){toast('Não consegui copiar.')}});
+$('#fatSave').addEventListener('click',()=>{const j=fatJob;if(!j)return;const n=$('#fatN').value.trim();if(n){j.fatura={n,date:iso(new Date()),iva:+$('#fatIva').value||0}}else delete j.fatura;commit();$('#fatDlg').close();toast(n?'Marcado como faturado: '+n:'Marca de fatura retirada.')});
+$('#fatClose').addEventListener('click',()=>$('#fatDlg').close());
+$('#jFat').addEventListener('click',()=>{if(!jEditing)return toast('Guarda primeiro a folha de obra.');fatOpen(jEditing)});
+
+
 /* ---------- vegetação por satélite (NDVI) dos terrenos semeados ---------- */
 const SAT_URL=()=>CFG().url+'/functions/v1/agro-sat';
 const satCache=()=>{try{return JSON.parse(localStorage.getItem('agro-sat')||'{}')}catch(e){return{}}};
