@@ -3,7 +3,9 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
-const CID = Deno.env.get("CDSE_CLIENT_ID") ?? "", CSEC = Deno.env.get("CDSE_CLIENT_SECRET") ?? "";
+let CID = Deno.env.get("CDSE_CLIENT_ID") ?? "", CSEC = Deno.env.get("CDSE_CLIENT_SECRET") ?? "";
+// as chaves podem estar guardadas na tabela privada agro_config (só o servidor a lê)
+async function creds() { if (CID && CSEC) return; const { data } = await db.from("agro_config").select("k,v").in("k", ["CDSE_CLIENT_ID", "CDSE_CLIENT_SECRET"]); for (const r of data ?? []) { if (r.k === "CDSE_CLIENT_ID") CID = r.v; if (r.k === "CDSE_CLIENT_SECRET") CSEC = r.v; } }
 const SH = "https://sh.dataspace.copernicus.eu/api/v1";
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const J = (d: unknown, st = 200) => Response.json(d, { status: st, headers: CORS });
@@ -28,6 +30,8 @@ const geom = (ring: number[][]) => ({ geometry: { type: "Polygon", coordinates: 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   try {
+    await creds();
+    if (new URL(req.url).searchParams.has("ping")) { try { await token(); return J({ ok: true }); } catch (e) { return J({ ok: false, error: String((e as Error).message) }); } }
     const t = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
     const { data: u } = await db.auth.getUser(t); if (!u?.user) return J({ error: "sem sessão" }, 401);
     if (!CID || !CSEC) return J({ error: "Falta configurar o Copernicus (CDSE_CLIENT_ID / CDSE_CLIENT_SECRET)." }, 503);
