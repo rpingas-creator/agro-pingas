@@ -37,5 +37,6 @@ export type Sub = { endpoint: string; keys: { p256dh: string; auth: string } };
 export async function sendPush(sub: Sub, v: Vapid, data: unknown, ttl = 86400) {
   const body = await encrypt(JSON.stringify(data), sub.keys.p256dh, sub.keys.auth);
   const r = await fetch(sub.endpoint, { method: "POST", headers: { "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", TTL: String(ttl), Urgency: "high", Authorization: await vapidAuth(sub.endpoint, v) }, body });
-  return r.status; // 201 ok · 404/410 subscrição morta
+  const txt = r.status >= 300 ? (await r.text()).slice(0, 300) : "";
+  return { status: r.status, txt }; // 201 ok · 404/410 subscrição morta
 }

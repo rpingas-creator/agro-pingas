@@ -93,7 +93,9 @@ async function putDoc(user: string, key: string, d: unknown) { await db.from("ag
 async function vapidOf(user: string): Promise<Vapid> { let v = await getDoc(user, "push-keys") as Vapid | null; if (!v) { v = await newVapid("https://rpingas-creator.github.io/agro-pingas/"); await putDoc(user, "push-keys", v); } return v; }
 async function pushAll(user: string, P: S, data: S) {
   const v = await vapidOf(user); let ok = 0; const keep: Sub[] = [];
-  for (const sub of (P.subs || []) as Sub[]) { try { const st = await sendPush(sub, v, data); if (st === 404 || st === 410) continue; if (st < 300) ok++; keep.push(sub); } catch (_) { keep.push(sub); } }
+  const log: unknown[] = [];
+  for (const sub of (P.subs || []) as Sub[]) { try { const { status: st, txt } = await sendPush(sub, v, data); log.push({ st, txt, ep: sub.endpoint.slice(8, 30) }); if (st === 404 || st === 410) continue; if (st < 300) ok++; keep.push(sub); } catch (e) { log.push({ err: String(e) }); keep.push(sub); } }
+  P.last = { at: new Date().toISOString(), tag: (data as S).tag, log }; console.log(JSON.stringify(P.last));
   if (keep.length !== (P.subs || []).length) P.subs = keep;
   return ok;
 }
