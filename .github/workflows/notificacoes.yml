@@ -1,9 +1,9 @@
-name: Notificações - instalar
+name: Funções - instalar
 
 on:
   push:
     branches: [main]
-    paths: ["supabase/functions/agro-notify/**", ".github/workflows/notificacoes.yml"]
+    paths: ["supabase/functions/**", ".github/workflows/notificacoes.yml"]
   workflow_dispatch:
 
 jobs:
@@ -19,5 +19,7 @@ jobs:
           version: latest
       - name: Publicar a função agro-notify
         run: supabase functions deploy agro-notify --yes --project-ref "$PROJECT_REF" --no-verify-jwt --use-api
+      - name: Publicar a função agro-sat (satélite)
+        run: supabase functions deploy agro-sat --yes --project-ref "$PROJECT_REF" --no-verify-jwt --use-api
       - name: Verificar notificações logo a seguir
         run: curl -fsS -X POST "https://$PROJECT_REF.supabase.co/functions/v1/agro-notify?tick=1"
