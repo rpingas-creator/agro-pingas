@@ -784,6 +784,11 @@ header.top{padding-top:env(safe-area-inset-top)}
         <div class="rowb" style="gap:8px"><button type="button" class="sm" id="acctIn">Entrar</button><button type="button" class="ghost sm" id="acctOut" hidden>Sair da conta</button></div>
       </div>
       <div class="card">
+        <h3>GPS do trabalho</h3>
+        <label style="display:flex;gap:10px;align-items:flex-start;font-size:15px"><input type="checkbox" id="gpsDevice" style="margin-top:3px"> <span><b>Este aparelho grava o GPS</b><br><span class="note">Ativa isto só no tablet montado no trator.</span></span></label>
+        <p class="note" id="gpsDeviceTxt" style="margin:10px 0 0"></p>
+      </div>
+      <div class="card">
         <h3>Cópias de segurança</h3>
         <p class="note" id="bkStatus" style="margin:-4px 0 10px">Ainda não foi feita nenhuma cópia.</p>
         <label hidden><input type="checkbox" id="bkAuto"></label>
@@ -1911,7 +1916,7 @@ function linkToCampaign(ent){
 }
 $('#timerForm').addEventListener('submit',e=>{
   e.preventDefault();
-  if(!S.running){S.running={t0:Date.now(),...readTimer()};const fj=$('#tFolha').value;if(fj&&S.jobs.some(j=>j.id===fj))S.running.job=fj;commit();return}
+  if(!S.running){S.running=newRunning();const fj=$('#tFolha').value;if(fj&&S.jobs.some(j=>j.id===fj))S.running.job=fj;commit();return}
   const r={...S.running,...readTimer()},s=new Date(r.t0),n=new Date(),m=(n-s)/60000;
   S.running=null;$('#tFolha').dataset.v='';
   if(m<1){toast('Menos de 1 minuto — não registado.');commit();return}
@@ -1987,7 +1992,7 @@ const daysClick=e=>{
   }
   if(S.running){toast('Para o cronómetro atual primeiro.');return}
   $('#tDesc').value=ent.desc||'';$('#tClient').value=ent.client||'';$('#tProj').value=ent.project;
-  S.running={t0:Date.now(),...readTimer()};if(ent.job)S.running.job=ent.job;commit();window.scrollTo({top:0,behavior:'smooth'});
+  S.running=newRunning();if(ent.job)S.running.job=ent.job;commit();window.scrollTo({top:0,behavior:'smooth'});
 };
 $('#days').addEventListener('click',daysClick);$('#todayBox').addEventListener('click',daysClick);
 
@@ -2196,7 +2201,7 @@ function jobsClick(e){
   if(b.dataset.js){
     if(S.running){toast('Para o cronómetro atual primeiro.');return}
     $('#tClient').innerHTML=clientOpts(j.client);$('#tProj').innerHTML=projOpts(j.service);$('#tDesc').value=j.local||'';
-    S.running={t0:Date.now(),...readTimer(),job:j.id};
+    S.running=newRunning({job:j.id});
     if(j.estado==='Por começar')j.estado='Em curso';
     commit();if(location.hash==='#campanha'||location.hash==='#terrenos')location.hash='';if(location.hash==='#folhas')toast('A contar horas em '+svcName(j)+' · '+j.client+'.',()=>{location.hash='';window.scrollTo({top:0})},'Ver relógio');else{window.scrollTo({top:0,behavior:'smooth'});toast('Cronómetro a contar para '+j.client+'.')}
   }
@@ -2833,11 +2838,11 @@ document.addEventListener('visibilitychange',()=>{if(GT.w!=null&&!document.hidde
 function gPaint(){
   const r=S.running,box=$('#gpsBox');if(!box)return;
   const md=r?gMode(r.project):'none';const on=!!(r&&md!=='none'&&(r.gps||(r.trk&&r.trk.length>1)));box.hidden=!on;if(!on)return;
-  const sig='<span class="gd'+(GT.w!=null&&GT.acc!=null&&GT.acc<=10?' ok':'')+'"></span>'+(GT.w==null?'GPS desligado':GT.acc==null?'À espera de sinal GPS…':GT.acc>10?'Sinal GPS fraco ('+Math.round(GT.acc)+' m)':'GPS a gravar o trajeto');
+  const sig='<span class="gd'+((GT.w!=null&&GT.acc!=null&&GT.acc<=10)||(!gIsDevice()&&r.gpsDevice)?' ok':'')+'"></span>'+(!gIsDevice()?(r.gpsDevice?'GPS a gravar no tablet':'À espera do tablet para gravar o GPS'):!gOwnsRun(r)?'GPS assumido por outro aparelho':GT.w==null?'GPS desligado':GT.acc==null?'À espera de sinal GPS…':GT.acc>10?'Sinal GPS fraco ('+Math.round(GT.acc)+' m)':'GPS a gravar o trajeto');
   if(md==='dist'){box.innerHTML='<div class="gl">'+sig+'<b>'+mFmt(gDistM(r.trk))+'</b></div><div class="gl2"><span>Distância percorrida</span>'+(GT.w!=null?'<span>Mantém a app aberta e o ecrã ligado.</span>':'')+'</div><button type="button" class="gmap" id="gMap">🗺 Ver mapa</button>';return}
-  const w=svcW(r.project);if(!w){box.innerHTML='<div class="gl"><span class="gd'+(GT.w!=null&&GT.acc!=null&&GT.acc<=10?' ok':'')+'"></span>'+(GT.w!=null?'GPS a gravar o percurso':'GPS desligado')+'</div><div class="gl2"><span>Este serviço não tem largura de trabalho: indica-a em Definições → Serviços e preços para contar hectares.</span></div>';return}
+  const w=svcW(r.project);if(!w){box.innerHTML='<div class="gl">'+sig+'</div><div class="gl2"><span>Este serviço não tem largura de trabalho: indica-a em Definições → Serviços e preços para contar hectares.</span></div>';return}
   const ts=gJobTerr(r);GT.st=gCover(r.trk||[],w,ts,GT.st);const ha=GT.st.ha||0,tg=gTarget(r);
-  let h='<div class="gl"><span class="gd'+(GT.w!=null&&GT.acc!=null&&GT.acc<=10?' ok':'')+'"></span>'+(GT.w==null?'GPS parado':GT.acc==null?'À espera de sinal GPS…':GT.acc>10?'Sinal GPS fraco ('+Math.round(GT.acc)+' m)':'GPS a gravar · largura '+nf(w)+' m')+'<b>'+nf(Math.round(ha*100)/100)+' ha</b></div>';
+  let h='<div class="gl">'+sig+(GT.w!=null?' · largura '+nf(w)+' m':'')+'<b>'+nf(Math.round(ha*100)/100)+' ha</b></div>';
   if(tg){const pc=Math.min(1,ha/tg);h+='<div class="gbar"><i style="width:'+(pc*100).toFixed(1)+'%"></i></div><div class="gl2"><span>'+Math.round(pc*100)+'% de '+nf(Math.round(tg*100)/100)+' ha'+(GT.st.polys?'':' (sem contorno: conta tudo o que for feito)')+'</span>';
     // previsão como no GPS do carro: ritmo dos últimos ~10 min (se ainda não houver, a média desde o início)
     const now=Date.now();GT.hist=(GT.hist||[]).filter(x=>now-x[0]<=20*60000&&x[2]===r.t0);GT.hist.push([now,ha,r.t0]);
@@ -2853,12 +2858,24 @@ function gPaint(){
   h+='<button type="button" class="gmap" id="gMap">🗺 Ver mapa do trabalho</button>';
   box.innerHTML=h;
 }
-const gPref=()=>{try{return localStorage.getItem('agro-gps')==='1'}catch(e){return false}};
-function gBtn(){const b=$('#gpsTog');if(!b)return;const r=S.running,md=gMode(r?r.project:$('#tProj').value);b.hidden=md==='none';const on=r?!!r.gps:gPref();b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.innerHTML='<span class="gd'+(on?' ok':'')+'"></span>'+(on?'GPS ligado':'GPS desligado')}
+const gPref=()=>{try{return localStorage.getItem('agro-gps')!=='0'}catch(e){return true}};
+const gDeviceId=()=>{try{let id=localStorage.getItem('agro-device-id');if(!id){id=uid();localStorage.setItem('agro-device-id',id)}return id}catch(e){return 'sem-id'}};
+const gIsDevice=()=>{try{return localStorage.getItem('agro-gps-device')==='1'}catch(e){return false}};
+const gOwnsRun=r=>!!(r&&r.gpsDevice&&r.gpsDevice===gDeviceId());
+function newRunning(extra={}){const r={t0:Date.now(),...readTimer(),...extra};if(gMode(r.project)!=='none'){r.gps=gPref();if(r.gps&&gIsDevice())r.gpsDevice=gDeviceId()}return r}
+function gDeviceUi(){const c=$('#gpsDevice'),t=$('#gpsDeviceTxt');if(!c||!t)return;const on=gIsDevice();c.checked=on;t.textContent=on?'Este aparelho assume o GPS quando o relógio arranca aqui ou noutro aparelho. Mantém a app aberta e o ecrã ligado durante o trabalho.':'Este aparelho pode iniciar e parar o relógio, mas não grava o percurso. O GPS arranca no aparelho onde esta opção estiver ativa.'}
+function gBtn(){const b=$('#gpsTog');if(!b)return;const r=S.running,md=gMode(r?r.project:$('#tProj').value);b.hidden=md==='none';const on=r?!!r.gps:gPref();b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.innerHTML='<span class="gd'+(on?' ok':'')+'"></span>'+(on?(gIsDevice()?'GPS ligado':'GPS no tablet'):'GPS desligado');gDeviceUi()}
 function gMig2(){if(S.imports.includes('gps-v4'))return;let n=0;
   S.entries.forEach(e=>{if(!e.trk||!e.gw||e.gv===4||e.full||e.trk.length<2)return;const ts=(e.terrains||[]).map(terr).filter(Boolean);const st=gCover(e.trk,e.gw,ts,null,true);if(e.ha0==null)e.ha0=e.ha;e.ha=Math.round(st.ha*100)/100;e.gv=4;n++});
   S.imports.push('gps-v4');persist();if(n){render();toast('Hectares GPS recalculados com o método novo em '+n+(n===1?' registo.':' registos.'))}}
-function gTick(){if(booted){gMig();gMig2()}const r=S.running;if(r&&r.gps===undefined){r.gps=gPref();persist()}const want=!!(r&&r.gps&&gMode(r.project)!=='none');gBtn();if(want&&GT.w==null&&!document.hidden)gStartRun();else if(!want&&GT.w!=null)gStopRun();gPaint()}
+function gTick(){if(booted){gMig();gMig2()}const r=S.running;
+  if(r&&gMode(r.project)!=='none'){
+    if(r.gps===undefined){r.gps=gPref();persist()}
+    if(r.gps&&gIsDevice()&&!r.gpsDevice){r.gpsDevice=gDeviceId();persist()}
+    if(!r.gps&&r.gpsDevice){delete r.gpsDevice;persist()}
+  }
+  const want=!!(r&&r.gps&&gMode(r.project)!=='none'&&gIsDevice()&&gOwnsRun(r));
+  gBtn();if(want&&GT.w==null&&!document.hidden)gStartRun();else if(!want&&GT.w!=null)gStopRun();gPaint()}
 setInterval(gTick,2000);
 function gFinish(r,ent){
   gStopRun();if(!r.trk||r.trk.length<2)return;const w=svcW(r.project),md=gMode(r.project);if(md==='none')return;
@@ -2868,9 +2885,16 @@ function gFinish(r,ent){
 }
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='gFull'&&S.running){S.running.full=e.target.checked;persist();toast(e.target.checked?'Ao parar, conta o terreno todo.':'Ao parar, conta o que o GPS mediu.')}});
 $('#gpsTog').addEventListener('click',()=>{const r=S.running;
-  if(r){r.gps=!r.gps;if(r.gps&&!('geolocation' in navigator)){r.gps=false;toast('Este aparelho não dá acesso ao GPS.')}persist();gTick();toast(r.gps?'GPS ligado: a contar o percurso.':'GPS desligado. O relógio continua a contar.')}
-  else{const v=!gPref();try{localStorage.setItem('agro-gps',v?'1':'0')}catch(e){}gBtn();toast(v?'O GPS liga-se quando iniciares o relógio.':'O relógio vai contar sem GPS.')}
+  if(r){r.gps=!r.gps;if(!r.gps)delete r.gpsDevice;persist();gTick();toast(r.gps?(gIsDevice()?'GPS ligado: a contar o percurso neste aparelho.':'GPS ligado: o tablet vai gravar o percurso.'):'GPS desligado. O relógio continua a contar.')}
+  else{const v=!gPref();try{localStorage.setItem('agro-gps',v?'1':'0')}catch(e){}gBtn();toast(v?(gIsDevice()?'O GPS liga-se quando iniciares o relógio.':'O GPS liga-se no tablet quando iniciares o relógio.'):'O relógio vai contar sem GPS.')}
 });
+$('#gpsDevice').addEventListener('change',e=>{const on=e.target.checked;try{localStorage.setItem('agro-gps-device',on?'1':'0');if(on)localStorage.setItem('agro-gps','1')}catch(err){}
+  const r=S.running;
+  if(r&&gMode(r.project)!=='none'){
+    if(on){r.gps=true;r.gpsDevice=gDeviceId();persist()}
+    else if(gOwnsRun(r)){delete r.gpsDevice;persist()}
+  }
+  gTick();toast(on?'Este aparelho passa a ser o aparelho do GPS.':'Este aparelho já não grava o GPS do trabalho.')});
 gBtn();
 
 $('#tProj').addEventListener('change',gBtn);
